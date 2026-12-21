@@ -161,49 +161,7 @@
                             </SplitPane>
                         </content>
                     </Tab>
-               <Tab text="My Events ">
-                  <content>
-                     <ScrollPane fitToWidth="true" hbarPolicy="NEVER" styleClass="form-scroll">
-                        <content>
-                           <VBox spacing="14" styleClass="form-card">
-                              <padding>
-                                 <Insets bottom="28" left="28" right="28" top="22" />
-                              </padding>
-                              <children>
-                                 <Label styleClass="section-title" text="Your volunteer profile" />
-                                 <Label styleClass="small-copy" text="Choose your skills and weekly availability." />
-                                 <Label styleClass="field-label" text="Skills" />
-                                 <MenuButton fx:id="skillsMenuButton1" maxWidth="Infinity" styleClass="input-field" text="Choose skills" />
-                                 <ListView fx:id="selectedSkillsList1" prefHeight="105" styleClass="activity-list" />
-                                 <HBox alignment="CENTER_LEFT" spacing="8">
-                                    <children>
-                                       <ComboBox fx:id="skillLevelBox1" promptText="Proficiency level" styleClass="input-field" HBox.hgrow="ALWAYS" />
-                                       <Button onAction="#updateSkillLevel" styleClass="secondary-button" text="Set level" />
-                                    </children>
-                                 </HBox>
-                                 <Button onAction="#removeSkill" styleClass="nav-button" text="Remove selected skill" />
-                                 <Label styleClass="field-label" text="Weekly availability" />
-                                 <ComboBox fx:id="dayBox1" maxWidth="Infinity" promptText="Choose a day" styleClass="input-field" />
-                                 <HBox alignment="CENTER_LEFT" spacing="8">
-                                    <children>
-                                       <ComboBox fx:id="startTimeBox1" promptText="Start" styleClass="input-field" HBox.hgrow="ALWAYS" />
-                                       <ComboBox fx:id="endTimeBox1" promptText="End" styleClass="input-field" HBox.hgrow="ALWAYS" />
-                                       <Button onAction="#addAvailability" styleClass="secondary-button" text="Add" />
-                                    </children>
-                                 </HBox>
-                                 <ListView fx:id="availabilityList1" prefHeight="145" styleClass="activity-list" />
-                                 <Button onAction="#removeAvailability" styleClass="nav-button" text="Remove selected time" />
-                                 <Label styleClass="field-label" text="Preferences" />
-                                 <TextArea fx:id="preferencesField1" prefRowCount="3" promptText="What kind of volunteering interests you?" styleClass="text-area" wrapText="true" />
-                                 <Label styleClass="field-label" text="Preferred notification channel" />
-                                 <ComboBox fx:id="channelBox1" maxWidth="Infinity" styleClass="input-field" />
-                                 <Button onAction="#saveProfile" styleClass="primary-button" text="Save my details  →" />
-                              </children>
-                           </VBox>
-                        </content>
-                     </ScrollPane>
-                  </content>
-               </Tab>
+               <Tab text="Events"><content><fx:include source="event-registration.fxml"/></content></Tab>
                 </tabs>
             </TabPane>
             <Label fx:id="messageLabel" minHeight="22" styleClass="message-label" wrapText="true" />

@@ -7,11 +7,49 @@ import java.sql.SQLException;
 import java.math.BigDecimal;
 import java.util.Objects;
 import java.util.UUID;
+import java.util.List;
+import java.util.ArrayList;
+import java.time.LocalDateTime;
+import org.catalyst.model.Event.AvailableEvent;
+import org.catalyst.model.Event.EventRegistrationSummary;
 import org.catalyst.model.payment.PaymentMethod;
 import org.catalyst.model.payment.PaymentResult;
 import org.catalyst.model.payment.PaymentStatus;
 
 public final class EventRegistrationRepository {
+
+    public void cancelForParticipant(Connection connection, int registrationId, int userId)
+            throws SQLException {
+        String sql = """
+                SELECT r.registration_status FROM event_registrations r
+                JOIN events e ON e.event_id = r.event_id
+                WHERE r.registration_id = ? AND r.user_id = ?
+                FOR UPDATE OF e, r
+                """;
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setInt(1, registrationId);
+            statement.setInt(2, userId);
+            try (ResultSet result = statement.executeQuery()) {
+                if (!result.next() || "CANCELLED".equals(result.getString("registration_status"))) {
+                    throw new IllegalStateException("No active registration was found for this user.");
+                }
+            }
+        }
+        try (PreparedStatement statement = connection.prepareStatement("""
+                SELECT 1 FROM payment_transactions
+                WHERE registration_id = ? AND status = 'CONFIRMED'
+                """)) {
+            statement.setInt(1, registrationId);
+            try (ResultSet result = statement.executeQuery()) {
+                if (result.next()) {
+                    throw new IllegalStateException("Contact the organizer for paid cancellation and refund review.");
+                }
+            }
+        }
+        if (!cancel(connection, registrationId, userId)) {
+            throw new IllegalStateException("The registration could not be cancelled.");
+        }
+    }
 
     public boolean hasActiveRegistration(Connection connection, int eventId, int userId)
             throws SQLException {
@@ -182,6 +220,68 @@ public final class EventRegistrationRepository {
             }
         }
         return false;
+    }
+
+    public List<AvailableEvent> findAvailableEvents()
+            throws SQLException {
+        String sql = """
+                SELECT e.event_id, e.name, e.description, e.location, e.starts_at, e.ends_at,
+                       e.ticket_price, GREATEST(e.capacity - COUNT(r.registration_id), 0) AS available
+                FROM events e
+                LEFT JOIN event_registrations r ON r.event_id = e.event_id
+                    AND r.registration_status <> 'CANCELLED'
+                WHERE e.status = 'UPCOMING'
+                GROUP BY e.event_id
+                ORDER BY e.starts_at, e.event_id
+                """;
+        var events = new ArrayList<AvailableEvent>();
+        try (Connection connection = DatabaseConnection.getInstance().openConnection();
+             PreparedStatement statement = connection.prepareStatement(sql);
+             ResultSet result = statement.executeQuery()) {
+            while (result.next()) {
+                events.add(new AvailableEvent(
+                        result.getInt("event_id"), result.getString("name"),
+                        result.getString("description"), result.getString("location"),
+                        result.getObject("starts_at", LocalDateTime.class),
+                        result.getObject("ends_at", LocalDateTime.class),
+                        result.getInt("available"), result.getBigDecimal("ticket_price")));
+            }
+        }
+        return events;
+    }
+
+    public List<EventRegistrationSummary> findForUser(int userId)
+            throws SQLException {
+        String sql = """
+                SELECT r.registration_id, r.event_id, e.name, e.starts_at, e.location,
+                       e.status AS event_status, r.registration_status, r.ticket_reference,
+                       p.status AS payment_status
+                FROM event_registrations r
+                JOIN events e ON e.event_id = r.event_id
+                LEFT JOIN LATERAL (
+                    SELECT status FROM payment_transactions
+                    WHERE registration_id = r.registration_id
+                    ORDER BY payment_id DESC LIMIT 1
+                ) p ON TRUE
+                WHERE r.user_id = ?
+                ORDER BY r.registered_at DESC, r.registration_id DESC
+                """;
+        var registrations = new ArrayList<EventRegistrationSummary>();
+        try (Connection connection = DatabaseConnection.getInstance().openConnection();
+             PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setInt(1, userId);
+            try (ResultSet result = statement.executeQuery()) {
+                while (result.next()) {
+                    registrations.add(new EventRegistrationSummary(
+                            result.getInt("registration_id"), result.getInt("event_id"),
+                            result.getString("name"), result.getObject("starts_at", LocalDateTime.class),
+                            result.getString("location"), result.getString("event_status"),
+                            result.getString("registration_status"), result.getString("ticket_reference"),
+                            result.getString("payment_status")));
+                }
+            }
+        }
+        return registrations;
     }
 
 }

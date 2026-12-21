@@ -12,6 +12,11 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.UUID;
+import java.util.List;
+import org.catalyst.model.user.User;
+import org.catalyst.model.user.UserType;
+import org.catalyst.model.Event.AvailableEvent;
+import org.catalyst.model.Event.EventRegistrationSummary;
 
 public final class EventRegistrationService {
     private final EventRegistrationRepository registrationRepository;
@@ -29,7 +34,12 @@ public final class EventRegistrationService {
     }
 
     public int register(int userId, int eventId, PaymentStrategy strategy) throws SQLException {
-        Reservation reservation = reserve(userId, eventId, strategy);
+        return register(userId, eventId, strategy, null);
+    }
+
+    private int register(int userId, int eventId, PaymentStrategy strategy, BigDecimal displayedPrice)
+            throws SQLException {
+        Reservation reservation = reserve(userId, eventId, strategy, displayedPrice);
         if (reservation.paymentId() == 0) {
             return reservation.registrationId();
         }
@@ -63,7 +73,7 @@ public final class EventRegistrationService {
         return reservation.registrationId();
     }
 
-    private Reservation reserve(int userId, int eventId, PaymentStrategy strategy) throws SQLException {
+    private Reservation reserve(int userId, int eventId, PaymentStrategy strategy, BigDecimal displayedPrice) throws SQLException {
         if (userId <= 0 || eventId <= 0) {
             throw new IllegalArgumentException("Choose a saved user and event.");
         }
@@ -71,6 +81,9 @@ public final class EventRegistrationService {
             connection.setAutoCommit(false);
             try {
                 RegistrationTerms terms = lockUpcomingEvent(connection, eventId);
+                if (displayedPrice != null && displayedPrice.compareTo(terms.ticketPrice()) != 0) {
+                    throw new IllegalStateException("The ticket price changed. Refresh events before registering.");
+                }
                 boolean paid = terms.ticketPrice().signum() > 0;
                 if (paid && (strategy == null || (strategy.getMethod() != PaymentMethod.CARD
                         && strategy.getMethod() != PaymentMethod.INSTAPAY))) {
@@ -168,4 +181,50 @@ public final class EventRegistrationService {
             original.addSuppressed(rollbackException);
         }
     }
+    public boolean canRegister(User actor) {
+        return actor != null && actor.getId() > 0
+                && (actor.getUserType() == UserType.DONOR
+                || actor.getUserType() == UserType.VOLUNTEER);
+    }
+
+    private void requireParticipant(User actor) {
+        if (!canRegister(actor)) {
+            throw new SecurityException("Sign in as a donor or volunteer to register for events.");
+        }
+    }
+
+    public List<AvailableEvent> listAvailableEvents(
+            User actor) throws SQLException {
+        requireParticipant(actor);
+        return registrationRepository.findAvailableEvents();
+    }
+
+    public List<EventRegistrationSummary> listMyRegistrations(
+            User actor) throws SQLException {
+        requireParticipant(actor);
+        return registrationRepository.findForUser(actor.getId());
+    }
+
+    public int register(User actor, int eventId,
+                        PaymentStrategy strategy, BigDecimal displayedPrice) throws SQLException {
+        requireParticipant(actor);
+        if (displayedPrice == null) throw new IllegalArgumentException("Refresh the event price.");
+        return register(actor.getId(), eventId, strategy, displayedPrice);
+    }
+
+    public void cancelRegistration(User actor, int registrationId)
+            throws SQLException {
+        requireParticipant(actor);
+        try (Connection connection = DatabaseConnection.getInstance().openConnection()) {
+            connection.setAutoCommit(false);
+            try {
+                registrationRepository.cancelForParticipant(connection, registrationId, actor.getId());
+                connection.commit();
+            } catch (SQLException | RuntimeException exception) {
+                rollback(connection, exception);
+                throw exception;
+            }
+        }
+    }
+
 }

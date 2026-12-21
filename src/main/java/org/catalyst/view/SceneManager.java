@@ -5,6 +5,7 @@ import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.stage.Stage;
 import org.catalyst.repo.EventRepository;
+import org.catalyst.repo.EventRegistrationRepository;
 import org.catalyst.service.EventService;
 
 
@@ -33,6 +34,8 @@ import java.util.Objects;
 public final class SceneManager {
     private final Stage stage;
     private final EventService eventService = new EventService(new EventRepository());
+    private final EventRegistrationService eventRegistrationService =
+            new EventRegistrationService(new EventRegistrationRepository());
     private Scene scene;
     private final UserRepository userRepository = new UserRepository();
     private final PasswordHasher passwordHasher = new PasswordHasher();
@@ -198,6 +201,19 @@ public final class SceneManager {
 
     public void showDonation() throws IOException {
         show("donation.fxml");
+    }
+
+    public EventRegistrationService getEventRegistrationService() {
+        return eventRegistrationService;
+    }
+
+    public boolean canBrowseEvents() {
+        return eventRegistrationService.canRegister(currentUser);
+    }
+
+    public void showEventRegistration() throws IOException {
+        if (!canBrowseEvents()) throw new SecurityException("Sign in as a donor or volunteer.");
+        show("event-registration.fxml");
     }
 
     private void show(String fileName) throws IOException {

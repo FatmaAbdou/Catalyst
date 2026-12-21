@@ -4,6 +4,9 @@ import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.stage.Stage;
+import org.catalyst.repo.EventRepository;
+import org.catalyst.service.EventService;
+
 
 import org.catalyst.model.user.User;
 import org.catalyst.model.user.UserType;
@@ -12,13 +15,7 @@ import org.catalyst.model.beneficiary.Beneficiary;
 import org.catalyst.repo.DonationRepository;
 import org.catalyst.repo.UserRepository;
 import org.catalyst.repo.VolunteerRepository;
-import org.catalyst.service.AssignmentService;
-import org.catalyst.service.AuthService;
-import org.catalyst.service.BeneficiaryService;
-import org.catalyst.service.DonationService;
-import org.catalyst.service.PasswordHasher;
-import org.catalyst.service.VolunteerService;
-import org.catalyst.service.VolunteerNotificationObserver;
+import org.catalyst.service.*;
 
 import java.io.IOException;
 import java.util.Objects;
@@ -26,6 +23,7 @@ import java.util.Objects;
 /** Loads the application's FXML views and shares the current login session. */
 public final class SceneManager {
     private final Stage stage;
+    private final EventService eventService = new EventService(new EventRepository());
     private Scene scene;
     private final AuthService authService = new AuthService(new UserRepository(), new PasswordHasher());
     private final BeneficiaryService beneficiaryService = new BeneficiaryService();
@@ -54,7 +52,7 @@ public final class SceneManager {
         return currentUser != null
                 && currentUser.getId() > 0
                 && currentUser.getUserType()
-                        == UserType.BENEFICIARY_OFFICER;
+                == UserType.BENEFICIARY_OFFICER;
     }
 
     public Stage getStage() {
@@ -205,5 +203,28 @@ public final class SceneManager {
         } else {
             scene.setRoot(root);
         }
+    }
+
+    public EventService getEventService() {
+        return eventService;
+    }
+
+    public boolean canManageEvents() {
+        return currentUser != null
+                && currentUser.getId() > 0
+                && currentUser.getUserType() == UserType.EVENT_ORGANIZER;
+    }
+
+    public void showEventOrganizer() throws IOException {
+        if (!canManageEvents()) {
+            throw new SecurityException("Sign in with an event organizer account.");
+        }
+
+        show("event-organizer.fxml");
+
+    }
+    //just for testing
+    public void previewEventOrganizer() throws IOException {
+        show("event-organizer.fxml");
     }
 }

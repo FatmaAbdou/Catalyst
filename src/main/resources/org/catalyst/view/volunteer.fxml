@@ -1,83 +1,75 @@
 <?xml version="1.0" encoding="UTF-8"?>
+
 <?import javafx.geometry.Insets?>
 <?import javafx.scene.control.Button?>
 <?import javafx.scene.control.ComboBox?>
 <?import javafx.scene.control.DatePicker?>
-<?import javafx.scene.control.Tab?>
-<?import javafx.scene.control.TabPane?>
 <?import javafx.scene.control.Label?>
 <?import javafx.scene.control.ListView?>
 <?import javafx.scene.control.MenuButton?>
 <?import javafx.scene.control.ScrollPane?>
-<?import javafx.scene.control.TableView?>
-<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.SplitPane?>
 <?import javafx.scene.control.Tab?>
 <?import javafx.scene.control.TabPane?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
 <?import javafx.scene.control.TextArea?>
 <?import javafx.scene.control.TextField?>
 <?import javafx.scene.layout.BorderPane?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.VBox?>
-<?import javafx.scene.control.SplitPane?>
 <?import javafx.scene.web.WebView?>
-<BorderPane xmlns:fx="http://javafx.com/fxml/1" fx:controller="org.catalyst.controller.VolunteerController" styleClass="page">
+
+<BorderPane styleClass="page" xmlns:fx="http://javafx.com/fxml/1" xmlns="http://javafx.com/javafx/23.0.1" fx:controller="org.catalyst.controller.VolunteerController">
     <top>
         <HBox alignment="CENTER_LEFT" spacing="12" styleClass="top-bar">
-            <padding><Insets top="14" right="36" bottom="14" left="36"/></padding>
-            <Button text="←  Home" onAction="#goHome" styleClass="nav-button"/>
-            <Label text="✿" styleClass="brand-mark"/>
-            <Label text="catalyst" styleClass="brand"/>
-            <HBox HBox.hgrow="ALWAYS"/>
-            <Button text="Log out" onAction="#logOut" styleClass="nav-button"/>
+            <padding><Insets bottom="14" left="36" right="36" top="14" /></padding>
+            <Button onAction="#goHome" styleClass="nav-button" text="←  Home" />
+            <Label styleClass="brand-mark" text="✿" />
+            <Label styleClass="brand" text="catalyst" />
+            <HBox HBox.hgrow="ALWAYS" />
+            <Button onAction="#logOut" styleClass="nav-button" text="Log out" />
         </HBox>
     </top>
     <center>
         <VBox spacing="18" styleClass="volunteer-page">
-            <padding><Insets top="24" right="36" bottom="30" left="36"/></padding>
+            <padding><Insets bottom="30" left="36" right="36" top="24" /></padding>
             <VBox spacing="6">
-                <Label fx:id="greetingLabel" text="Hello, volunteer" styleClass="form-title"/>
-                <Label text="Your time and skills help the community thrive." styleClass="body-copy"/>
+                <Label fx:id="greetingLabel" styleClass="form-title" text="Hello, volunteer" />
+                <Label styleClass="body-copy" text="Your time and skills help the community thrive." />
             </VBox>
-            <TabPane tabClosingPolicy="UNAVAILABLE" VBox.vgrow="ALWAYS" styleClass="dashboard-tabs">
+            <TabPane styleClass="dashboard-tabs" tabClosingPolicy="UNAVAILABLE" VBox.vgrow="ALWAYS">
                 <tabs>
                     <Tab text="My profile">
                         <content>
                             <ScrollPane fitToWidth="true" hbarPolicy="NEVER" styleClass="form-scroll">
                                 <content>
                                     <VBox spacing="14" styleClass="form-card">
-                                        <padding><Insets top="22" right="28" bottom="28" left="28"/></padding>
-                                        <Label text="Your volunteer profile" styleClass="section-title"/>
-                                        <Label text="Choose your skills and weekly availability." styleClass="small-copy"/>
-                                        <Label text="Skills" styleClass="field-label"/>
-                                        <MenuButton fx:id="skillsMenuButton" text="Choose skills"
-                                                    maxWidth="Infinity" styleClass="input-field"/>
-                                        <ListView fx:id="selectedSkillsList" prefHeight="105" styleClass="activity-list"/>
+                                        <padding><Insets bottom="28" left="28" right="28" top="22" /></padding>
+                                        <Label styleClass="section-title" text="Your volunteer profile" />
+                                        <Label styleClass="small-copy" text="Choose your skills and weekly availability." />
+                                        <Label styleClass="field-label" text="Skills" />
+                                        <MenuButton fx:id="skillsMenuButton" maxWidth="Infinity" styleClass="input-field" text="Choose skills" />
+                                        <ListView fx:id="selectedSkillsList" prefHeight="105" styleClass="activity-list" />
                                         <HBox alignment="CENTER_LEFT" spacing="8">
-                                            <ComboBox fx:id="skillLevelBox" promptText="Proficiency level"
-                                                      HBox.hgrow="ALWAYS" styleClass="input-field"/>
-                                            <Button text="Set level" onAction="#updateSkillLevel"
-                                                    styleClass="secondary-button"/>
+                                            <ComboBox fx:id="skillLevelBox" promptText="Proficiency level" styleClass="input-field" HBox.hgrow="ALWAYS" />
+                                            <Button onAction="#updateSkillLevel" styleClass="secondary-button" text="Set level" />
                                         </HBox>
-                                        <Button text="Remove selected skill" onAction="#removeSkill" styleClass="nav-button"/>
-                                        <Label text="Weekly availability" styleClass="field-label"/>
-                                        <ComboBox fx:id="dayBox" promptText="Choose a day"
-                                                  maxWidth="Infinity" styleClass="input-field"/>
+                                        <Button onAction="#removeSkill" styleClass="nav-button" text="Remove selected skill" />
+                                        <Label styleClass="field-label" text="Weekly availability" />
+                                        <ComboBox fx:id="dayBox" maxWidth="Infinity" promptText="Choose a day" styleClass="input-field" />
                                         <HBox alignment="CENTER_LEFT" spacing="8">
-                                            <ComboBox fx:id="startTimeBox" promptText="Start"
-                                                      HBox.hgrow="ALWAYS" styleClass="input-field"/>
-                                            <ComboBox fx:id="endTimeBox" promptText="End"
-                                                      HBox.hgrow="ALWAYS" styleClass="input-field"/>
-                                            <Button text="Add" onAction="#addAvailability" styleClass="secondary-button"/>
+                                            <ComboBox fx:id="startTimeBox" promptText="Start" styleClass="input-field" HBox.hgrow="ALWAYS" />
+                                            <ComboBox fx:id="endTimeBox" promptText="End" styleClass="input-field" HBox.hgrow="ALWAYS" />
+                                            <Button onAction="#addAvailability" styleClass="secondary-button" text="Add" />
                                         </HBox>
-                                        <ListView fx:id="availabilityList" prefHeight="145" styleClass="activity-list"/>
-                                        <Button text="Remove selected time" onAction="#removeAvailability" styleClass="nav-button"/>
-                                        <Label text="Preferences" styleClass="field-label"/>
-                                        <TextArea fx:id="preferencesField"
-                                                  promptText="What kind of volunteering interests you?"
-                                                  prefRowCount="3" wrapText="true" styleClass="text-area"/>
-                                        <Label text="Preferred notification channel" styleClass="field-label"/>
-                                        <ComboBox fx:id="channelBox" maxWidth="Infinity" styleClass="input-field"/>
-                                        <Button text="Save my details  →" onAction="#saveProfile" styleClass="primary-button"/>
+                                        <ListView fx:id="availabilityList" prefHeight="145" styleClass="activity-list" />
+                                        <Button onAction="#removeAvailability" styleClass="nav-button" text="Remove selected time" />
+                                        <Label styleClass="field-label" text="Preferences" />
+                                        <TextArea fx:id="preferencesField" prefRowCount="3" promptText="What kind of volunteering interests you?" styleClass="text-area" wrapText="true" />
+                                        <Label styleClass="field-label" text="Preferred notification channel" />
+                                        <ComboBox fx:id="channelBox" maxWidth="Infinity" styleClass="input-field" />
+                                        <Button onAction="#saveProfile" styleClass="primary-button" text="Save my details  →" />
                                     </VBox>
                                 </content>
                             </ScrollPane>
@@ -88,22 +80,18 @@
                             <ScrollPane fitToWidth="true" hbarPolicy="NEVER" styleClass="form-scroll">
                                 <content>
                                     <VBox spacing="14" styleClass="form-card">
-                                        <padding><Insets top="22" right="28" bottom="28" left="28"/></padding>
-                                        <Label text="My assignments" styleClass="section-title"/>
-                                        <ListView fx:id="assignmentsList" prefHeight="190" styleClass="activity-list"/>
-                                        <Label fx:id="hoursLimitLabel" text="Select an assignment to see its hour limit."
-                                               styleClass="small-copy" wrapText="true"/>
-                                        <Label text="Log service hours for the selected assignment" styleClass="field-label"/>
+                                        <padding><Insets bottom="28" left="28" right="28" top="22" /></padding>
+                                        <Label styleClass="section-title" text="My assignments" />
+                                        <ListView fx:id="assignmentsList" prefHeight="190" styleClass="activity-list" />
+                                        <Label fx:id="hoursLimitLabel" styleClass="small-copy" text="Select an assignment to see its hour limit." wrapText="true" />
+                                        <Label styleClass="field-label" text="Log service hours for the selected assignment" />
                                         <HBox spacing="8">
-                                            <DatePicker fx:id="hoursDatePicker" HBox.hgrow="ALWAYS" styleClass="input-field"/>
-                                            <TextField fx:id="hoursAmountField" promptText="Hours"
-                                                       prefWidth="100" styleClass="input-field"/>
+                                            <DatePicker fx:id="hoursDatePicker" styleClass="input-field" HBox.hgrow="ALWAYS" />
+                                            <TextField fx:id="hoursAmountField" prefWidth="100" promptText="Hours" styleClass="input-field" />
                                         </HBox>
-                                        <Button fx:id="logHoursButton" text="Submit hours for approval"
-                                                onAction="#logServiceHours"
-                                                styleClass="secondary-button"/>
-                                        <Label text="My submitted service hours" styleClass="section-title"/>
-                                        <ListView fx:id="hoursList" prefHeight="190" styleClass="activity-list"/>
+                                        <Button fx:id="logHoursButton" onAction="#logServiceHours" styleClass="secondary-button" text="Submit hours for approval" />
+                                        <Label styleClass="section-title" text="My submitted service hours" />
+                                        <ListView fx:id="hoursList" prefHeight="190" styleClass="activity-list" />
                                     </VBox>
                                 </content>
                             </ScrollPane>
@@ -112,39 +100,34 @@
                     <Tab text="My schedule">
                         <content>
                             <VBox spacing="12" styleClass="form-card">
-                                <padding><Insets top="22" right="28" bottom="28" left="28"/></padding>
-                                <Label text="Your assigned task schedule" styleClass="section-title"/>
-                                <TableView fx:id="scheduleTable" VBox.vgrow="ALWAYS"
-                                           styleClass="schedule-table">
+                                <padding><Insets bottom="28" left="28" right="28" top="22" /></padding>
+                                <Label styleClass="section-title" text="Your assigned task schedule" />
+                                <TableView fx:id="scheduleTable" styleClass="schedule-table" VBox.vgrow="ALWAYS">
                                     <columns>
-                                        <TableColumn fx:id="scheduleTaskColumn" text="Task" prefWidth="250"/>
-                                        <TableColumn fx:id="scheduleDateColumn" text="Date" prefWidth="125"/>
-                                        <TableColumn fx:id="scheduleStartColumn" text="Start" prefWidth="100"/>
-                                        <TableColumn fx:id="scheduleEndColumn" text="End" prefWidth="100"/>
+                                        <TableColumn fx:id="scheduleTaskColumn" prefWidth="250" text="Task" />
+                                        <TableColumn fx:id="scheduleDateColumn" prefWidth="125" text="Date" />
+                                        <TableColumn fx:id="scheduleStartColumn" prefWidth="100" text="Start" />
+                                        <TableColumn fx:id="scheduleEndColumn" prefWidth="100" text="End" />
                                     </columns>
                                 </TableView>
-                                <Label text="Hover over a task to see its details." styleClass="small-copy"/>
+                                <Label styleClass="small-copy" text="Hover over a task to see its details." />
                             </VBox>
                         </content>
                     </Tab>
                     <Tab text="">
                         <graphic>
                             <HBox alignment="CENTER" spacing="7">
-                                <Label text="Notifications"/>
-                                <Label fx:id="notificationCountLabel" text="0"
-                                       styleClass="notification-badge"/>
+                                <Label text="Notifications" />
+                                <Label fx:id="notificationCountLabel" styleClass="notification-badge" text="0" />
                             </HBox>
                         </graphic>
                         <content>
                             <VBox spacing="12" styleClass="form-card">
-                                <padding><Insets top="22" right="28" bottom="28" left="28"/></padding>
-                                <Label text="Assignment notifications" styleClass="section-title"/>
-                                <ListView fx:id="notificationsList" VBox.vgrow="ALWAYS"
-                                          styleClass="activity-list"/>
-                                <Label fx:id="notificationDetailsLabel" text="Select a notification to see its task details."
-                                       wrapText="true" styleClass="body-copy"/>
-                                <Button text="Mark selected as read" onAction="#markNotificationRead"
-                                        styleClass="secondary-button"/>
+                                <padding><Insets bottom="28" left="28" right="28" top="22" /></padding>
+                                <Label styleClass="section-title" text="Assignment notifications" />
+                                <ListView fx:id="notificationsList" styleClass="activity-list" VBox.vgrow="ALWAYS" />
+                                <Label fx:id="notificationDetailsLabel" styleClass="body-copy" text="Select a notification to see its task details." wrapText="true" />
+                                <Button onAction="#markNotificationRead" styleClass="secondary-button" text="Mark selected as read" />
                             </VBox>
                         </content>
                     </Tab>
@@ -152,43 +135,78 @@
                         <content>
                             <SplitPane dividerPositions="0.38">
                                 <VBox spacing="12" styleClass="form-card">
-                                    <padding><Insets top="22" right="28" bottom="28" left="28"/></padding>
-                                    <Label text="Generate a certificate" styleClass="section-title"/>
-                                    <Label fx:id="approvedHoursLabel" text="Approved hours: 0"
-                                           styleClass="small-copy"/>
-                                    <Label text="Participation certificates require a task with approved service hours."
-                                           styleClass="body-copy" wrapText="true"/>
-                                    <ListView fx:id="certificateTasksList" prefHeight="150" styleClass="activity-list"/>
-                                    <ComboBox fx:id="certificateTypeBox" promptText="Choose certificate type"
-                                              maxWidth="Infinity" styleClass="input-field"/>
-                                    <Label fx:id="certificateInfoLabel" styleClass="small-copy" wrapText="true"/>
+                                    <padding><Insets bottom="28" left="28" right="28" top="22" /></padding>
+                                    <Label styleClass="section-title" text="Generate a certificate" />
+                                    <Label fx:id="approvedHoursLabel" styleClass="small-copy" text="Approved hours: 0" />
+                                    <Label styleClass="body-copy" text="Participation certificates require a task with approved service hours." wrapText="true" />
+                                    <ListView fx:id="certificateTasksList" prefHeight="150" styleClass="activity-list" />
+                                    <ComboBox fx:id="certificateTypeBox" maxWidth="Infinity" promptText="Choose certificate type" styleClass="input-field" />
+                                    <Label fx:id="certificateInfoLabel" styleClass="small-copy" wrapText="true" />
                                     <HBox spacing="8">
-                                        <Button text="Save" onAction="#saveCertificate"
-                                                styleClass="secondary-button"/>
-                                        <Button fx:id="downloadCertificateButton" text="Download  →"
-                                                onAction="#downloadCertificate" styleClass="primary-button"/>
+                                        <Button onAction="#saveCertificate" styleClass="secondary-button" text="Save" />
+                                        <Button fx:id="downloadCertificateButton" onAction="#downloadCertificate" styleClass="primary-button" text="Download  →" />
                                     </HBox>
-                                    <Label text="Saved certificates" styleClass="section-title"/>
-                                    <ListView fx:id="savedCertificatesList" prefHeight="150" VBox.vgrow="ALWAYS"
-                                              styleClass="activity-list"/>
+                                    <Label styleClass="section-title" text="Saved certificates" />
+                                    <ListView fx:id="savedCertificatesList" prefHeight="150" styleClass="activity-list" VBox.vgrow="ALWAYS" />
                                     <HBox spacing="8">
-                                        <Button text="View" onAction="#viewSavedCertificate"
-                                                styleClass="secondary-button"/>
-                                        <Button text="Download" onAction="#downloadSavedCertificate"
-                                                styleClass="secondary-button"/>
+                                        <Button onAction="#viewSavedCertificate" styleClass="secondary-button" text="View" />
+                                        <Button onAction="#downloadSavedCertificate" styleClass="secondary-button" text="Download" />
                                     </HBox>
                                 </VBox>
-                                <VBox spacing="8" VBox.vgrow="ALWAYS" styleClass="form-card">
-                                    <padding><Insets top="18" right="18" bottom="18" left="18"/></padding>
-                                    <Label text="Certificate preview" styleClass="section-title"/>
-                                    <WebView fx:id="savedCertificatePreview" VBox.vgrow="ALWAYS"/>
+                                <VBox spacing="8" styleClass="form-card" VBox.vgrow="ALWAYS">
+                                    <padding><Insets bottom="18" left="18" right="18" top="18" /></padding>
+                                    <Label styleClass="section-title" text="Certificate preview" />
+                                    <WebView fx:id="savedCertificatePreview" VBox.vgrow="ALWAYS" />
                                 </VBox>
                             </SplitPane>
                         </content>
                     </Tab>
+               <Tab text="My Events ">
+                  <content>
+                     <ScrollPane fitToWidth="true" hbarPolicy="NEVER" styleClass="form-scroll">
+                        <content>
+                           <VBox spacing="14" styleClass="form-card">
+                              <padding>
+                                 <Insets bottom="28" left="28" right="28" top="22" />
+                              </padding>
+                              <children>
+                                 <Label styleClass="section-title" text="Your volunteer profile" />
+                                 <Label styleClass="small-copy" text="Choose your skills and weekly availability." />
+                                 <Label styleClass="field-label" text="Skills" />
+                                 <MenuButton fx:id="skillsMenuButton1" maxWidth="Infinity" styleClass="input-field" text="Choose skills" />
+                                 <ListView fx:id="selectedSkillsList1" prefHeight="105" styleClass="activity-list" />
+                                 <HBox alignment="CENTER_LEFT" spacing="8">
+                                    <children>
+                                       <ComboBox fx:id="skillLevelBox1" promptText="Proficiency level" styleClass="input-field" HBox.hgrow="ALWAYS" />
+                                       <Button onAction="#updateSkillLevel" styleClass="secondary-button" text="Set level" />
+                                    </children>
+                                 </HBox>
+                                 <Button onAction="#removeSkill" styleClass="nav-button" text="Remove selected skill" />
+                                 <Label styleClass="field-label" text="Weekly availability" />
+                                 <ComboBox fx:id="dayBox1" maxWidth="Infinity" promptText="Choose a day" styleClass="input-field" />
+                                 <HBox alignment="CENTER_LEFT" spacing="8">
+                                    <children>
+                                       <ComboBox fx:id="startTimeBox1" promptText="Start" styleClass="input-field" HBox.hgrow="ALWAYS" />
+                                       <ComboBox fx:id="endTimeBox1" promptText="End" styleClass="input-field" HBox.hgrow="ALWAYS" />
+                                       <Button onAction="#addAvailability" styleClass="secondary-button" text="Add" />
+                                    </children>
+                                 </HBox>
+                                 <ListView fx:id="availabilityList1" prefHeight="145" styleClass="activity-list" />
+                                 <Button onAction="#removeAvailability" styleClass="nav-button" text="Remove selected time" />
+                                 <Label styleClass="field-label" text="Preferences" />
+                                 <TextArea fx:id="preferencesField1" prefRowCount="3" promptText="What kind of volunteering interests you?" styleClass="text-area" wrapText="true" />
+                                 <Label styleClass="field-label" text="Preferred notification channel" />
+                                 <ComboBox fx:id="channelBox1" maxWidth="Infinity" styleClass="input-field" />
+                                 <Button onAction="#saveProfile" styleClass="primary-button" text="Save my details  →" />
+                              </children>
+                           </VBox>
+                        </content>
+                     </ScrollPane>
+                  </content>
+               </Tab>
                 </tabs>
             </TabPane>
-            <Label fx:id="messageLabel" minHeight="22" wrapText="true" styleClass="message-label"/>
+            <Label fx:id="messageLabel" minHeight="22" styleClass="message-label" wrapText="true" />
         </VBox>
     </center>
 </BorderPane>

@@ -108,6 +108,7 @@
                 <version>0.0.8</version>
                 <configuration>
                     <mainClass>org.catalyst.Main</mainClass>
+                    <executable>C:/Users/salma/.jdks/corretto-23.0.2/bin/java.exe</executable>
                 </configuration>
             </plugin>
         </plugins>

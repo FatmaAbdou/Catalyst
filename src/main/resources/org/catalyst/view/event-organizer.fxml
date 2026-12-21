@@ -1,0 +1,107 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+
+<!-- Add controller bindings when implementing screen behavior. -->
+<BorderPane xmlns:fx="http://javafx.com/fxml/1"
+            prefWidth="1100" prefHeight="760" styleClass="page"
+            stylesheets="@/org/catalyst/view/theme.css">
+    <top>
+        <HBox alignment="CENTER_LEFT" spacing="12" styleClass="top-bar">
+            <padding><Insets top="14" right="36" bottom="14" left="36"/></padding>
+            <Button fx:id="homeButton" text="←  Home" styleClass="nav-button"/>
+            <Label text="✿" styleClass="brand-mark"/>
+            <Label text="catalyst" styleClass="brand"/>
+            <Region HBox.hgrow="ALWAYS"/>
+            <Button fx:id="logoutButton" text="Log out" styleClass="nav-button"/>
+        </HBox>
+    </top>
+    <center>
+        <VBox spacing="16" styleClass="volunteer-page">
+            <padding><Insets top="24" right="36" bottom="24" left="36"/></padding>
+            <VBox spacing="6">
+                <Label text="Organize moments that matter" styleClass="form-title"/>
+                <Label text="Plan community events, welcome participants, and keep everyone informed."
+                       wrapText="true" styleClass="body-copy"/>
+            </VBox>
+            <Label fx:id="messageLabel" wrapText="true" minHeight="18" styleClass="message-label"/>
+            <TabPane fx:id="organizerTabs" tabClosingPolicy="UNAVAILABLE"
+                     VBox.vgrow="ALWAYS" styleClass="dashboard-tabs">
+                <tabs>
+                    <Tab fx:id="eventsTab" text="Manage events">
+                        <content>
+                            <VBox spacing="14" styleClass="form-card">
+                                <padding><Insets top="22" right="28" bottom="28" left="28"/></padding>
+                                <Label text="Your community events" styleClass="section-title"/>
+                                <HBox spacing="10" alignment="CENTER_LEFT">
+                                    <TextField fx:id="eventSearchField" promptText="Search by event name"
+                                               HBox.hgrow="ALWAYS" styleClass="input-field"/>
+                                    <ComboBox fx:id="statusFilterBox" promptText="All statuses"
+                                              prefWidth="160" styleClass="input-field"/>
+                                    <Button fx:id="refreshEventsButton" text="Refresh" styleClass="secondary-button"/>
+                                </HBox>
+                                <TableView fx:id="eventsTable" VBox.vgrow="ALWAYS" minHeight="180"
+                                           styleClass="schedule-table">
+                                    <placeholder><Label text="No events to display." styleClass="small-copy"/></placeholder>
+                                    <columns>
+                                        <TableColumn fx:id="eventNameColumn" text="Event" prefWidth="220"/>
+                                        <TableColumn fx:id="eventTypeColumn" text="Type" prefWidth="110"/>
+                                        <TableColumn fx:id="eventStartColumn" text="Date and time" prefWidth="150"/>
+                                        <TableColumn fx:id="eventLocationColumn" text="Location" prefWidth="150"/>
+                                        <TableColumn fx:id="eventStatusColumn" text="Status" prefWidth="110"/>
+                                        <TableColumn fx:id="eventPlacesColumn" text="Reserved / capacity" prefWidth="145"/>
+                                        <TableColumn fx:id="eventPriceColumn" text="Price" prefWidth="90"/>
+                                    </columns>
+                                </TableView>
+                                <Label text="Select an event to edit its details or manage its participants." styleClass="small-copy" wrapText="true"/>
+                                <FlowPane hgap="10" vgap="10">
+                                    <Button fx:id="newEventButton" text="Create event  →" styleClass="primary-button"/>
+                                    <Button fx:id="editEventButton" text="Edit selected" disable="true" styleClass="secondary-button"/>
+                                    <Button fx:id="viewParticipantsButton" text="View participants" disable="true" styleClass="secondary-button"/>
+                                    <Button fx:id="completeEventButton" text="Mark completed" disable="true" styleClass="nav-button"/>
+                                    <Button fx:id="cancelEventButton" text="Cancel event" disable="true" styleClass="danger-button"/>
+                                </FlowPane>
+                            </VBox>
+                        </content>
+                    </Tab>
+                    <Tab fx:id="eventFormTab" text="Create / edit event">
+                        <content>
+                            <ScrollPane fitToWidth="true" hbarPolicy="NEVER" styleClass="form-scroll">
+                                <content>
+                                    <VBox spacing="12" styleClass="form-card">
+                                        <padding><Insets top="22" right="28" bottom="28" left="28"/></padding>
+                                        <Label fx:id="formTitleLabel" text="Create an event" styleClass="section-title"/>
+                                        <Label text="Set the details your community needs to take part." styleClass="small-copy"/>
+                                        <Label text="Event type *" styleClass="field-label"/>
+                                        <ComboBox fx:id="eventTypeBox" promptText="Choose workshop or fundraiser" maxWidth="Infinity" styleClass="input-field"/>
+                                        <Label text="Event name *" styleClass="field-label"/>
+                                        <TextField fx:id="eventNameField" promptText="e.g. Community skills workshop" styleClass="input-field"/>
+                                        <Label text="Description" styleClass="field-label"/>
+                                        <TextArea fx:id="descriptionField" promptText="What will participants experience?" prefRowCount="3" wrapText="true" styleClass="text-area"/>
+                                        <Label text="Location *" styleClass="field-label"/>
+                                        <TextField fx:id="locationField" promptText="Venue or meeting location" styleClass="input-field"/>
+                                        <GridPane hgap="16" vgap="10">
+                                            <columnConstraints>
+                                                <ColumnConstraints percentWidth="34" hgrow="ALWAYS"/>
+                                                <ColumnConstraints percentWidth="33" hgrow="ALWAYS"/>
+                                                <ColumnConstraints percentWidth="33" hgrow="ALWAYS"/>
+                                            </columnConstraints>
+                                            <Label text="Date *" styleClass="field-label"/>
+                                            <Label text="Start time *" GridPane.columnIndex="1" styleClass="field-label"/>
+                                            <Label text="End time *" GridPane.columnIndex="2" styleClass="field-label"/>
+                                            <DatePicker fx:id="eventDatePicker" GridPane.rowIndex="1" maxWidth="Infinity" styleClass="input-field"/>
+                                            <TextField fx:id="startTimeField" promptText="09:00" GridPane.columnIndex="1" GridPane.rowIndex="1" styleClass="input-field"/>
+                                            <TextField fx:id="endTimeField" promptText="12:00" GridPane.columnIndex="2" GridPane.rowIndex="1" styleClass="input-field"/>
+                                        </GridPane>
+                                    </VBox>
+                                </content>
+                            </ScrollPane>
+                        </content>
+                    </Tab>
+                </tabs>
+            </TabPane>
+        </VBox>
+    </center>
+</BorderPane>

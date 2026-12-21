@@ -11,11 +11,8 @@ import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
 import javafx.scene.control.MenuButton;
-import javafx.scene.control.MenuItem;
-import javafx.scene.control.SeparatorMenuItem;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
-import javafx.scene.control.TextInputDialog;
 import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableRow;
 import javafx.scene.control.TableView;
@@ -266,35 +263,8 @@ public final class VolunteerController {
             skillsMenuButton.getItems().add(item);
         }
 
-        if (!skillsMenuButton.getItems().isEmpty()) {
-            skillsMenuButton.getItems().add(new SeparatorMenuItem());
-        }
-        MenuItem otherItem = new MenuItem("＋  Other...");
-        otherItem.setOnAction(event -> addOtherSkill());
-        skillsMenuButton.getItems().add(otherItem);
+        skillsMenuButton.setDisable(skills.isEmpty());
         updateSkillButtonText();
-    }
-
-    private void addOtherSkill() {
-        TextInputDialog dialog = new TextInputDialog();
-        dialog.setTitle("Add a skill");
-        dialog.setHeaderText("Add a new skill to the shared list");
-        dialog.setContentText("Skill name:");
-        dialog.showAndWait().ifPresent(name -> {
-            try {
-                Skill savedSkill = volunteerService.addSkill(name);
-                selectedSkills.putIfAbsent(savedSkill.id(),
-                        new Skill(savedSkill.id(), savedSkill.name(), "BEGINNER"));
-                refreshSelectedSkills();
-                loadSkillMenu(volunteerService.getSkills());
-                showMessage("Skill added. Save your profile to keep your selections.");
-            } catch (IllegalArgumentException exception) {
-                showMessage(exception.getMessage());
-            } catch (SQLException exception) {
-                LOGGER.log(Level.SEVERE, "Could not add the new skill.", exception);
-                showMessage("The new skill could not be saved.");
-            }
-        });
     }
 
     private void updateSkillButtonText() {

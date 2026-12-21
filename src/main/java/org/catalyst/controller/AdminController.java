@@ -2,6 +2,8 @@ package org.catalyst.controller;
 
 import javafx.fxml.FXML;
 import javafx.scene.control.Label;
+import javafx.scene.control.Tab;
+import org.catalyst.model.admin.LookupCatalog;
 import org.catalyst.view.SceneManager;
 
 import java.io.IOException;
@@ -14,9 +16,28 @@ public final class AdminController {
     private final SceneManager sceneManager;
 
     @FXML private Label navigationMessage;
+    @FXML private Tab categoriesTab;
+    @FXML private Tab skillsTab;
+    @FXML private AdminLookupController categoriesController;
+    @FXML private AdminLookupController skillsController;
 
     public AdminController(SceneManager sceneManager) {
         this.sceneManager = sceneManager;
+    }
+
+    @FXML
+    private void initialize() {
+        configureLookup(categoriesTab, categoriesController, LookupCatalog.ASSISTANCE_CATEGORIES);
+        configureLookup(skillsTab, skillsController, LookupCatalog.VOLUNTEER_SKILLS);
+    }
+
+    private void configureLookup(Tab tab, AdminLookupController controller, LookupCatalog catalog) {
+        controller.configure(catalog);
+        tab.selectedProperty().addListener((observable, previous, selected) -> {
+            if (selected) {
+                controller.refresh();
+            }
+        });
     }
 
     @FXML

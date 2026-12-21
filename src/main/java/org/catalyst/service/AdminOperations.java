@@ -1,5 +1,7 @@
 package org.catalyst.service;
 
+import org.catalyst.model.admin.LookupCatalog;
+import org.catalyst.model.admin.LookupEntry;
 import org.catalyst.model.user.AccountDetails;
 import org.catalyst.model.user.AccountSummary;
 import org.catalyst.model.user.UserType;
@@ -14,4 +16,14 @@ public interface AdminOperations {
     void createStaff(AccountDetails details, UserType role, char[] password) throws SQLException;
 
     void updateAccount(int id, AccountDetails details, UserType role, boolean active) throws SQLException;
+
+    List<LookupEntry> listLookupEntries(LookupCatalog catalog) throws SQLException;
+
+    void createLookupEntry(LookupCatalog catalog, String name, String description) throws SQLException;
+
+    void updateLookupEntry(LookupCatalog catalog, int id, String name, String description) throws SQLException;
+
+    void setLookupEntryActive(LookupCatalog catalog, int id, boolean active) throws SQLException;
+
+    void deleteLookupEntry(LookupCatalog catalog, int id) throws SQLException;
 }

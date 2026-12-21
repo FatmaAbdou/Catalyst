@@ -69,7 +69,7 @@ public final class VolunteerRepository {
 
     public List<Skill> getSkills() throws SQLException {
         List<Skill> skills = new ArrayList<>();
-        String sql = "SELECT skill_id, skill_name FROM skills ORDER BY skill_name";
+        String sql = "SELECT skill_id, skill_name FROM skills WHERE active ORDER BY skill_name";
         try (PreparedStatement statement =
                      DatabaseConnection.getInstance().getConnection().prepareStatement(sql);
              ResultSet result = statement.executeQuery()) {
@@ -159,19 +159,19 @@ public final class VolunteerRepository {
 
             String skillSql = """
                     INSERT INTO task_required_skills (task_id, skill_id)
-                    SELECT ?, skill_id FROM skills WHERE skill_name = ?
+                    SELECT ?, skill_id FROM skills WHERE skill_id = ? AND active FOR SHARE
                     """;
             try (PreparedStatement statement = connection.prepareStatement(skillSql)) {
                 for (Skill skill : task.requiredSkills()) {
                     statement.setInt(1, taskId);
-                    statement.setString(2, skill.name());
+                    statement.setInt(2, skill.id());
                     if (statement.executeUpdate() != 1) {
-                        throw new SQLException("A required skill was not found: " + skill.name());
+                        throw new IllegalArgumentException("This required skill is no longer available: " + skill.name());
                     }
                 }
             }
             connection.commit();
-        } catch (SQLException exception) {
+        } catch (SQLException | RuntimeException exception) {
             rollback(connection, exception);
             throw exception;
         } finally {
@@ -759,27 +759,6 @@ public final class VolunteerRepository {
         }
     }
 
-    public Skill addSkill(String name) throws SQLException {
-        String sql = """
-                INSERT INTO skills (skill_name) VALUES (?)
-                ON CONFLICT (skill_name) DO UPDATE SET skill_name = EXCLUDED.skill_name
-                RETURNING skill_id, skill_name
-                """;
-        try (PreparedStatement statement =
-                     DatabaseConnection.getInstance().getConnection().prepareStatement(sql)) {
-            statement.setString(1, name);
-            try (ResultSet result = statement.executeQuery()) {
-                if (!result.next()) {
-                    throw new SQLException("The skill could not be saved.");
-                }
-                return new Skill(
-                        result.getInt("skill_id"),
-                        result.getString("skill_name"),
-                        Skill.ANY_LEVEL);
-            }
-        }
-    }
-
     public void saveProfile(Volunteer volunteer) throws SQLException {
         Connection connection = DatabaseConnection.getInstance().getConnection();
         boolean originalAutoCommit = connection.getAutoCommit();
@@ -800,24 +779,7 @@ public final class VolunteerRepository {
                 statement.executeUpdate();
             }
 
-            try (PreparedStatement statement = connection.prepareStatement(
-                    "DELETE FROM volunteer_skills WHERE volunteer_id = ?")) {
-                statement.setInt(1, volunteerId);
-                statement.executeUpdate();
-            }
-            for (Skill skill : volunteer.getSkills()) {
-                try (PreparedStatement statement = connection.prepareStatement(
-                        """
-                                INSERT INTO volunteer_skills
-                                    (volunteer_id, skill_id, skill_level)
-                                VALUES (?, ?, ?)
-                                """)) {
-                    statement.setInt(1, volunteerId);
-                    statement.setInt(2, skill.id());
-                    statement.setString(3, skill.level());
-                    statement.executeUpdate();
-                }
-            }
+            saveVolunteerSkills(connection, volunteerId, volunteer.getSkills());
 
             try (PreparedStatement statement = connection.prepareStatement(
                     "DELETE FROM volunteer_availability WHERE volunteer_id = ?")) {
@@ -840,7 +802,7 @@ public final class VolunteerRepository {
                 statement.executeBatch();
             }
             connection.commit();
-        } catch (SQLException exception) {
+        } catch (SQLException | RuntimeException exception) {
             try {
                 connection.rollback();
             } catch (SQLException rollbackException) {
@@ -899,6 +861,42 @@ public final class VolunteerRepository {
             }
         }
         return hours;
+    }
+
+    private void saveVolunteerSkills(Connection connection, int volunteerId, List<Skill> skills)
+            throws SQLException {
+        // Existing links to retired skills may be kept or removed, with no new links allowed.
+        String upsert = """
+                INSERT INTO volunteer_skills (volunteer_id, skill_id, skill_level)
+                SELECT ?, s.skill_id, ? FROM skills s
+                WHERE s.skill_id = ? AND (s.active OR EXISTS (
+                    SELECT 1 FROM volunteer_skills vs WHERE vs.volunteer_id = ? AND vs.skill_id = s.skill_id
+                ))
+                FOR SHARE OF s
+                ON CONFLICT (volunteer_id, skill_id) DO UPDATE SET skill_level = EXCLUDED.skill_level
+                """;
+        try (PreparedStatement statement = connection.prepareStatement(upsert)) {
+            for (Skill skill : skills) {
+                statement.setInt(1, volunteerId);
+                statement.setString(2, skill.level());
+                statement.setInt(3, skill.id());
+                statement.setInt(4, volunteerId);
+                if (statement.executeUpdate() != 1) {
+                    throw new IllegalArgumentException("This skill is no longer available: " + skill.name());
+                }
+            }
+        }
+
+        var retainedIds = connection.createArrayOf("integer", skills.stream().map(Skill::id).toArray(Integer[]::new));
+        try (PreparedStatement statement = connection.prepareStatement("""
+                DELETE FROM volunteer_skills WHERE volunteer_id = ? AND NOT (skill_id = ANY (?))
+                """)) {
+            statement.setInt(1, volunteerId);
+            statement.setArray(2, retainedIds);
+            statement.executeUpdate();
+        } finally {
+            retainedIds.free();
+        }
     }
 
     private List<Skill> readSkills(Connection connection, String sql, int volunteerId)

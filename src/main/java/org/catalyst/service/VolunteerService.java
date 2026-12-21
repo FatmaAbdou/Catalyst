@@ -41,19 +41,6 @@ public final class VolunteerService {
         return repository.getSkills();
     }
 
-    public Skill addSkill(String skill) throws SQLException {
-        String cleanSkill = skill == null ? "" : skill.trim();
-        if (cleanSkill.isBlank() || cleanSkill.length() > 120) {
-            throw new IllegalArgumentException("A skill must be 1 to 120 characters.");
-        }
-        for (Skill savedSkill : repository.getSkills()) {
-            if (savedSkill.name().equalsIgnoreCase(cleanSkill)) {
-                return savedSkill;
-            }
-        }
-        return repository.addSkill(cleanSkill);
-    }
-
     public void save(
             Volunteer volunteer, List<Skill> skills, List<AvailabilitySlot> availability,
             String preferences, String notificationChannel) throws SQLException {

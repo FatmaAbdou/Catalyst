@@ -28,6 +28,12 @@
                     <Tab text="Accounts">
                         <fx:include source="admin-accounts.fxml"/>
                     </Tab>
+                    <Tab fx:id="categoriesTab" text="Assistance Categories">
+                        <fx:include fx:id="categories" source="admin-lookup.fxml"/>
+                    </Tab>
+                    <Tab fx:id="skillsTab" text="Volunteer Skills">
+                        <fx:include fx:id="skills" source="admin-lookup.fxml"/>
+                    </Tab>
                 </tabs>
             </TabPane>
         </VBox>

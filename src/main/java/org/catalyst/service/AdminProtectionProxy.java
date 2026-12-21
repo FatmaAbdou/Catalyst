@@ -1,5 +1,7 @@
 package org.catalyst.service;
 
+import org.catalyst.model.admin.LookupCatalog;
+import org.catalyst.model.admin.LookupEntry;
 import org.catalyst.model.user.AccountDetails;
 import org.catalyst.model.user.AccountSummary;
 import org.catalyst.model.user.User;
@@ -46,6 +48,36 @@ public final class AdminProtectionProxy implements AdminOperations {
     public void updateAccount(int id, AccountDetails details, UserType role, boolean active) throws SQLException {
         requireAdministrator();
         delegate.updateAccount(id, details, role, active);
+    }
+
+    @Override
+    public List<LookupEntry> listLookupEntries(LookupCatalog catalog) throws SQLException {
+        requireAdministrator();
+        return delegate.listLookupEntries(catalog);
+    }
+
+    @Override
+    public void createLookupEntry(LookupCatalog catalog, String name, String description) throws SQLException {
+        requireAdministrator();
+        delegate.createLookupEntry(catalog, name, description);
+    }
+
+    @Override
+    public void updateLookupEntry(LookupCatalog catalog, int id, String name, String description) throws SQLException {
+        requireAdministrator();
+        delegate.updateLookupEntry(catalog, id, name, description);
+    }
+
+    @Override
+    public void setLookupEntryActive(LookupCatalog catalog, int id, boolean active) throws SQLException {
+        requireAdministrator();
+        delegate.setLookupEntryActive(catalog, id, active);
+    }
+
+    @Override
+    public void deleteLookupEntry(LookupCatalog catalog, int id) throws SQLException {
+        requireAdministrator();
+        delegate.deleteLookupEntry(catalog, id);
     }
 
     private void requireAdministrator() throws SQLException {

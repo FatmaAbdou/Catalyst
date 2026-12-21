@@ -45,8 +45,7 @@ public final class LoginController {
             sceneManager.setCurrentUser(user.get());
             if (user.get().getUserType() == UserType.ADMINISTRATOR) {
                 sceneManager.showAdminDashboard();
-            } else if (user.get() instanceof VolunteerCoordinator) {
-            if (sceneManager.canManageEvents()) {
+            } else if (sceneManager.canManageEvents()) {
                 sceneManager.showEventOrganizer();
             } else if (user.get() instanceof VolunteerCoordinator) {
                 sceneManager.showCoordinatorDashboard();

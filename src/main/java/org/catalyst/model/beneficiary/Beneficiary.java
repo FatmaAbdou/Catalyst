@@ -1,5 +1,5 @@
 package org.catalyst.model.beneficiary;
-import org.catalyst.model.AssistanceRecord;
+import org.catalyst.model.assistance.AssistanceRecord;
 
 import java.util.ArrayList;
 import java.util.HashSet;

@@ -3,24 +3,22 @@ package org.catalyst.controller;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.ComboBox;
-import javafx.scene.control.DateCell;
-import javafx.scene.control.DatePicker;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.VBox;
-import org.catalyst.model.AssistanceFactory;
-import org.catalyst.model.AssistanceRecord;
+import org.catalyst.model.Event.EventSummary;
+import org.catalyst.model.assistance.AssistanceFactory;
+import org.catalyst.model.assistance.AssistanceRecord;
 import org.catalyst.model.beneficiary.Beneficiary;
-import org.catalyst.model.InKindAssistance;
-import org.catalyst.model.MonetaryAssistance;
+import org.catalyst.model.assistance.InKindAssistance;
+import org.catalyst.model.assistance.MonetaryAssistance;
 import org.catalyst.service.BeneficiaryService;
 import org.catalyst.view.SceneManager;
 
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.sql.SQLException;
-import java.time.LocalDate;
 import java.util.List;
 import java.util.logging.Level;
 import java.util.logging.Logger;
@@ -37,7 +35,8 @@ public final class RecordAssistanceController {
     @FXML private Label officerLabel;
     @FXML private Label beneficiaryLabel;
     @FXML private Label messageLabel;
-    @FXML private DatePicker deliveryDatePicker;
+    @FXML private ComboBox<String> eventBox;
+    private List<EventSummary> eventChoices = List.of();
     @FXML private ComboBox<String> categoryBox;
     @FXML private ComboBox<String> typeBox;
     @FXML private VBox monetaryFields;
@@ -69,21 +68,13 @@ public final class RecordAssistanceController {
         typeBox.setValue("Monetary");
         typeBox.valueProperty().addListener((observable, oldType, newType) -> updateTypeFields());
         updateTypeFields();
-        deliveryDatePicker.setValue(LocalDate.now());
-        deliveryDatePicker.setEditable(false);
-        deliveryDatePicker.setDayCellFactory(picker -> new DateCell() {
-            @Override
-            public void updateItem(LocalDate date, boolean empty) {
-                super.updateItem(date, empty);
-                setDisable(empty || date == null || date.isAfter(LocalDate.now()));
-            }
-        });
 
         try {
             beneficiary = beneficiaryService.getBeneficiaryById(
                     sceneManager.getCurrentUser(), selected.getBeneficiaryID());
             beneficiaryLabel.setText("For " + beneficiary.getName());
             reloadCategories();
+            loadEventChoices();
         } catch (IllegalArgumentException | SecurityException exception) {
             beneficiaryLabel.setText("Beneficiary unavailable");
             saveButton.setDisable(true);
@@ -93,6 +84,23 @@ public final class RecordAssistanceController {
             beneficiaryLabel.setText("Beneficiary unavailable");
             saveButton.setDisable(true);
             showMessage("We couldn't load this beneficiary. Return to details and try again.", true);
+        }
+    }
+
+    private void loadEventChoices() {
+        eventBox.getItems().setAll("No event");
+        eventBox.getSelectionModel().selectFirst();
+
+        try {
+            eventChoices = beneficiaryService.listAssistanceEvents(sceneManager.getCurrentUser());
+            for (EventSummary event : eventChoices) {
+                eventBox.getItems().add(
+                        event.name() + " (" + event.startsAt().toLocalDate() + ") #" + event.eventId()
+                );
+            }
+        } catch (SQLException exception) {
+            LOGGER.log(Level.WARNING, "Could not load event choices.", exception);
+            eventBox.setDisable(true);
         }
     }
 
@@ -153,7 +161,6 @@ public final class RecordAssistanceController {
                 default -> throw new IllegalArgumentException("Choose an assistance type.");
             };
             AssistanceRecord draft = factory.createAssistance(type);
-            draft.setDate(deliveryDatePicker.getValue());
             draft.setCategory(categoryBox.getValue());
             draft.setNotes(notesField.getText());
             if (draft instanceof MonetaryAssistance monetary) {
@@ -162,6 +169,8 @@ public final class RecordAssistanceController {
                 ((InKindAssistance) draft).setItemDetails(descriptionField.getText(),
                         Integer.parseInt(quantityField.getText().trim()), unitField.getText());
             }
+            int eventIndex = eventBox.getSelectionModel().getSelectedIndex() - 1;
+            draft.setEventID(eventIndex < 0 ? null : eventChoices.get(eventIndex).eventId());
             beneficiaryService.recordAssistance(sceneManager.getCurrentUser(), beneficiary, draft);
         } catch (NumberFormatException exception) {
             showMessage("Monetary".equals(typeBox.getValue())

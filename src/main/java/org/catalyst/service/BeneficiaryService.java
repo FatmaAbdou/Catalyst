@@ -1,14 +1,20 @@
 package org.catalyst.service;
 
-import org.catalyst.model.AssistanceRecord;
+import org.catalyst.model.assistance.AssistanceRecord;
+import org.catalyst.model.assistance.AssistanceStatus;
+import org.catalyst.model.assistance.ImpactEvaluation;
+import org.catalyst.model.Event.EventSummary;
 import org.catalyst.model.beneficiary.Beneficiary;
 import org.catalyst.model.user.User;
 import org.catalyst.model.user.UserType;
 import org.catalyst.repo.AssistanceCategoryRepository;
 import org.catalyst.repo.AssistanceRepository;
+import org.catalyst.repo.AssistanceRepository.EventAssistanceRow;
 import org.catalyst.repo.BeneficiaryRepository;
+import org.catalyst.repo.EventRepository;
 
 import java.sql.SQLException;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Objects;
 
@@ -17,6 +23,7 @@ public final class BeneficiaryService {
     private final BeneficiaryRepository beneficiaryRepository;
     private final AssistanceRepository assistanceRepository;
     private final AssistanceCategoryRepository categoryRepository;
+    private final EventService eventService = new EventService(new EventRepository());
 
     public BeneficiaryService() {
         this(
@@ -56,6 +63,24 @@ public final class BeneficiaryService {
     public List<String> getAssistanceCategories(User actor) throws SQLException {
         requireOfficer(actor);
         return categoryRepository.findAllNames();
+    }
+
+    public List<EventSummary> listAssistanceEvents(User actor) throws SQLException {
+        requireOfficer(actor);
+        return eventService.listUpcomingEvents();
+    }
+
+    public List<EventSummary> listEventsWithAssistance(User actor)
+            throws SQLException {
+        requireOfficer(actor);
+        return assistanceRepository.findEventsWithAssistance();
+    }
+
+    public List<EventAssistanceRow> viewAssistanceByEvent(
+            User actor,
+            int eventID) throws SQLException {
+        requireOfficer(actor);
+        return assistanceRepository.findByEventId(eventID);
     }
 
     public void createBeneficiary(
@@ -127,6 +152,105 @@ public final class BeneficiaryService {
         return history;
     }
 
+    public void approveAssistance(
+            User actor,
+            Beneficiary beneficiary,
+            int recordID) throws SQLException {
+
+        requireOfficer(actor);
+        Beneficiary savedBeneficiary = requireBeneficiary(beneficiary);
+        AssistanceRecord record =
+                requireAssistanceForBeneficiary(savedBeneficiary, recordID);
+
+        record.approve();
+        assistanceRepository.approvePending(
+                recordID,
+                savedBeneficiary.getBeneficiaryID()
+        );
+    }
+
+    public void rejectAssistance(
+            User actor,
+            Beneficiary beneficiary,
+            int recordID) throws SQLException {
+
+        requireOfficer(actor);
+        Beneficiary savedBeneficiary = requireBeneficiary(beneficiary);
+        AssistanceRecord record =
+                requireAssistanceForBeneficiary(savedBeneficiary, recordID);
+
+        record.reject();
+        assistanceRepository.rejectPending(
+                recordID,
+                savedBeneficiary.getBeneficiaryID()
+        );
+    }
+
+    public void confirmDelivery(
+            User actor,
+            Beneficiary beneficiary,
+            int recordID,
+            LocalDate deliveryDate) throws SQLException {
+
+        requireOfficer(actor);
+        Beneficiary savedBeneficiary = requireBeneficiary(beneficiary);
+        AssistanceRecord record =
+                requireAssistanceForBeneficiary(savedBeneficiary, recordID);
+
+        record.distribute(
+                savedBeneficiary,
+                deliveryDate,
+                confirmation -> assistanceRepository.confirmDelivery(
+                        recordID,
+                        savedBeneficiary.getBeneficiaryID(),
+                        deliveryDate,
+                        confirmation
+                )
+        );
+    }
+
+    public void evaluateAssistance(
+            User actor,
+            Beneficiary beneficiary,
+            int recordID,
+            ImpactEvaluation evaluation) throws SQLException {
+
+        requireOfficer(actor);
+        if (evaluation == null || evaluation.evaluationID() != 0) {
+            throw new IllegalArgumentException(
+                    "Provide a new impact evaluation."
+            );
+        }
+
+        Beneficiary savedBeneficiary = requireBeneficiary(beneficiary);
+        AssistanceRecord record =
+                requireAssistanceForBeneficiary(savedBeneficiary, recordID);
+        AssistanceStatus expectedStatus = record.getStatus();
+
+        record.evaluate(evaluation);
+        assistanceRepository.saveEvaluation(
+                recordID,
+                savedBeneficiary.getBeneficiaryID(),
+                expectedStatus,
+                evaluation
+        );
+    }
+
+    public List<ImpactEvaluation> viewImpactEvaluations(
+            User actor,
+            Beneficiary beneficiary,
+            int recordID) throws SQLException {
+
+        requireOfficer(actor);
+        Beneficiary savedBeneficiary = requireBeneficiary(beneficiary);
+        requireAssistanceForBeneficiary(savedBeneficiary, recordID);
+
+        return assistanceRepository.findEvaluations(
+                recordID,
+                savedBeneficiary.getBeneficiaryID()
+        );
+    }
+
     public void addNote(
             User actor,
             AssistanceRecord record,
@@ -149,7 +273,7 @@ public final class BeneficiaryService {
         record.setNotes(updatedNotes);
     }
 
-    private void requireBeneficiary(
+    private Beneficiary requireBeneficiary(
             Beneficiary beneficiary) throws SQLException {
 
         if (beneficiary == null
@@ -160,15 +284,29 @@ public final class BeneficiaryService {
             );
         }
 
-        boolean exists = beneficiaryRepository.findById(
+        return beneficiaryRepository.findById(
                 beneficiary.getBeneficiaryID()
-        ).isPresent();
+        ).orElseThrow(() -> new IllegalArgumentException(
+                "The beneficiary does not exist."
+        ));
+    }
 
-        if (!exists) {
+    private AssistanceRecord requireAssistanceForBeneficiary(
+            Beneficiary beneficiary,
+            int recordID) throws SQLException {
+
+        if (recordID <= 0) {
             throw new IllegalArgumentException(
-                    "The beneficiary does not exist."
+                    "Choose a saved assistance record."
             );
         }
+
+        return assistanceRepository.findByIdForBeneficiary(
+                recordID,
+                beneficiary.getBeneficiaryID()
+        ).orElseThrow(() -> new IllegalArgumentException(
+                "The assistance record does not belong to this beneficiary."
+        ));
     }
 
     private void requireOfficer(User actor) {

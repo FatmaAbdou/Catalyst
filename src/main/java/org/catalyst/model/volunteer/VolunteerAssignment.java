@@ -19,7 +19,7 @@ public final class VolunteerAssignment {
     private final LocalDateTime assignedAt;
     private final LocalDateTime startsAt;
     private final LocalDateTime endsAt;
-    private final String status;
+    private AssignmentState state;
     private final List<ServiceHour> serviceHours = new ArrayList<>();
 
     public VolunteerAssignment(
@@ -33,7 +33,7 @@ public final class VolunteerAssignment {
         this.assignedAt = assignedAt;
         this.startsAt = startsAt;
         this.endsAt = endsAt;
-        this.status = status;
+        this.state = AssignmentState.fromName(status);
     }
 
     public int id() {
@@ -69,7 +69,42 @@ public final class VolunteerAssignment {
     }
 
     public String status() {
-        return status;
+        return getStatus();
+    }
+
+    public String getStatus() {
+        return state.name();
+    }
+
+    public void logHours(ServiceHour serviceHour) {
+        state.logHours(this, serviceHour);
+    }
+
+    public void complete() {
+        state.complete(this);
+    }
+
+    public void cancel() {
+        state.cancel(this);
+    }
+
+    public boolean canDelete() {
+        return state.canDelete(this);
+    }
+
+    void setState(AssignmentState state) {
+        if (state == null) {
+            throw new IllegalArgumentException("An assignment state is required.");
+        }
+        this.state = state;
+    }
+
+    List<ServiceHour> getHours() {
+        return serviceHours;
+    }
+
+    void addHour(ServiceHour serviceHour) {
+        addServiceHour(serviceHour);
     }
 
     public List<ServiceHour> serviceHours() {
@@ -96,7 +131,7 @@ public final class VolunteerAssignment {
     public ServiceHour logHours(LocalDate date, BigDecimal hours) {
         ServiceHour serviceHour = new ServiceHour(
                 0, id, volunteerName, date, hours, taskDescription, "PENDING");
-        addServiceHour(serviceHour);
+        logHours(serviceHour);
         return serviceHour;
     }
 
@@ -116,18 +151,18 @@ public final class VolunteerAssignment {
                 && Objects.equals(assignedAt, assignment.assignedAt)
                 && Objects.equals(startsAt, assignment.startsAt)
                 && Objects.equals(endsAt, assignment.endsAt)
-                && Objects.equals(status, assignment.status);
+                && Objects.equals(getStatus(), assignment.getStatus());
     }
 
     @Override
     public int hashCode() {
         return Objects.hash(
                 id, taskId, userId, volunteerName, taskDescription,
-                assignedAt, startsAt, endsAt, status);
+                assignedAt, startsAt, endsAt, getStatus());
     }
 
     @Override
     public String toString() {
-        return volunteerName + " — " + taskDescription + " (" + status + ")";
+        return volunteerName + " — " + taskDescription + " (" + getStatus() + ")";
     }
 }

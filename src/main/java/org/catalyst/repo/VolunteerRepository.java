@@ -407,7 +407,7 @@ public final class VolunteerRepository {
     public void unassign(int assignmentId) throws SQLException {
         String sql = """
                 UPDATE volunteer_assignments
-                SET status = 'UNASSIGNED'
+                SET status = 'CANCELLED'
                 WHERE assignment_id = ? AND status = 'ASSIGNED'
                 """;
         try (PreparedStatement statement =
@@ -415,6 +415,48 @@ public final class VolunteerRepository {
             statement.setInt(1, assignmentId);
             if (statement.executeUpdate() != 1) {
                 throw new IllegalArgumentException("That assignment is no longer active.");
+            }
+        }
+    }
+
+    public VolunteerAssignment getAssignmentById(int assignmentId) throws SQLException {
+        String sql = """
+                SELECT a.assignment_id, a.task_id, vp.user_id, u.name,
+                       a.assigned_at, t.description, t.starts_at, t.ends_at, a.status
+                FROM volunteer_assignments a
+                JOIN volunteer_profiles vp ON vp.volunteer_id = a.volunteer_id
+                JOIN users u ON u.user_id = vp.user_id
+                JOIN volunteer_tasks t ON t.task_id = a.task_id
+                WHERE a.assignment_id = ?
+                """;
+        Connection connection = DatabaseConnection.getInstance().getConnection();
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setInt(1, assignmentId);
+            try (ResultSet result = statement.executeQuery()) {
+                if (!result.next()) {
+                    throw new IllegalArgumentException("The selected assignment no longer exists.");
+                }
+                VolunteerAssignment assignment = readAssignment(result);
+                loadServiceHours(connection, List.of(assignment));
+                return assignment;
+            }
+        }
+    }
+
+    public void updateAssignmentStatus(VolunteerAssignment assignment) throws SQLException {
+        if (assignment == null) {
+            throw new IllegalArgumentException("Select an assignment.");
+        }
+        try (PreparedStatement statement = DatabaseConnection.getInstance().getConnection()
+                .prepareStatement("""
+                        UPDATE volunteer_assignments
+                        SET status = ?
+                        WHERE assignment_id = ?
+                        """)) {
+            statement.setString(1, assignment.getStatus());
+            statement.setInt(2, assignment.id());
+            if (statement.executeUpdate() != 1) {
+                throw new IllegalArgumentException("The selected assignment no longer exists.");
             }
         }
     }

@@ -27,13 +27,41 @@ public final class AssignmentService extends Observable {
     }
 
     public void unassign(VolunteerAssignment assignment) throws SQLException {
-        repository.unassign(assignment.id());
+        if (assignment == null) {
+            throw new IllegalArgumentException("Select an assignment to remove.");
+        }
+        assignment.cancel();
+        repository.updateAssignmentStatus(assignment);
+        setChanged();
+        notifyObservers(assignment);
+    }
+
+    public void complete(int assignmentId) throws SQLException {
+        VolunteerAssignment assignment = repository.getAssignmentById(assignmentId);
+        assignment.complete();
+        repository.updateAssignmentStatus(assignment);
+        setChanged();
+        notifyObservers(assignment);
+    }
+
+    public void cancel(int assignmentId) throws SQLException {
+        VolunteerAssignment assignment = repository.getAssignmentById(assignmentId);
+        assignment.cancel();
+        repository.updateAssignmentStatus(assignment);
+        setChanged();
+        notifyObservers(assignment);
     }
 
     public void delete(VolunteerAssignment assignment) throws SQLException {
         if (assignment == null) {
             throw new IllegalArgumentException("Select an assignment to delete.");
         }
+        if (!assignment.canDelete()) {
+            throw new IllegalArgumentException(
+                    "This assignment cannot be hard-deleted.");
+        }
         repository.deleteAssignment(assignment.id());
+        setChanged();
+        notifyObservers(assignment);
     }
 }

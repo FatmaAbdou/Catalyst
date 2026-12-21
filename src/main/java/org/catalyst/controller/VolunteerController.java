@@ -451,7 +451,7 @@ public final class VolunteerController {
                                             "EEEE, MMM d, yyyy · h:mm a"))
                                     + " – " + assignment.endsAt().format(
                                             DateTimeFormatter.ofPattern("h:mm a"))
-                                    + "\nStatus: " + assignment.status());
+                                    + "\nStatus: " + assignment.getStatus());
                     setTooltip(tooltip);
                 }
             }

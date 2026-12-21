@@ -1,0 +1,81 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<VBox xmlns:fx="http://javafx.com/fxml/1" fx:controller="org.catalyst.controller.EventRegistrationController"
+      spacing="14" styleClass="page" prefWidth="1050" prefHeight="700">
+    <padding><Insets top="20" right="24" bottom="20" left="24"/></padding>
+    <HBox spacing="12" alignment="CENTER_LEFT">
+        <Label text="Community events" styleClass="form-title"/>
+        <Region HBox.hgrow="ALWAYS"/>
+        <Button text="Home" onAction="#goHome" styleClass="nav-button"/>
+        <Button fx:id="refreshButton" text="Refresh" onAction="#refresh" styleClass="secondary-button"/>
+    </HBox>
+    <Label text="Find an event to join, or manage your registrations." styleClass="body-copy" wrapText="true"/>
+    <Label fx:id="messageLabel" minHeight="22" wrapText="true" styleClass="message-label"/>
+    <VBox fx:id="contentBox" VBox.vgrow="ALWAYS">
+        <TabPane tabClosingPolicy="UNAVAILABLE" VBox.vgrow="ALWAYS" styleClass="dashboard-tabs">
+            <tabs>
+                <Tab text="Upcoming events">
+                    <content>
+                        <ScrollPane fitToWidth="true" hbarPolicy="NEVER" styleClass="form-scroll">
+                            <content>
+                                <VBox spacing="14" styleClass="form-card">
+                                    <padding><Insets top="22" right="24" bottom="24" left="24"/></padding>
+                                    <TextField fx:id="searchField" promptText="Search by event name" styleClass="input-field"/>
+                                    <TableView fx:id="eventsTable" prefHeight="230" minHeight="170" styleClass="schedule-table">
+                                        <placeholder><Label text="No upcoming events to display."/></placeholder>
+                                        <columns>
+                                            <TableColumn fx:id="nameColumn" text="Event" prefWidth="220"/>
+                                            <TableColumn fx:id="dateColumn" text="Date and time" prefWidth="180"/>
+                                            <TableColumn fx:id="locationColumn" text="Location" prefWidth="210"/>
+                                            <TableColumn fx:id="seatsColumn" text="Seats left" prefWidth="100"/>
+                                            <TableColumn fx:id="priceColumn" text="Price" prefWidth="100"/>
+                                        </columns>
+                                    </TableView>
+                                    <Label fx:id="selectedEventLabel" text="Select an upcoming event" styleClass="section-title"/>
+                                    <TextArea fx:id="eventDetailsArea" editable="false" wrapText="true" prefRowCount="5" styleClass="text-area"/>
+                                    <VBox fx:id="paymentBox" spacing="10" visible="false" managed="false">
+                                        <Label text="Payment" styleClass="section-title"/>
+                                        <Label text="Demo payments — use test details. The current providers simulate the result."
+                                               wrapText="true" styleClass="small-copy"/>
+                                        <ComboBox fx:id="paymentMethodBox" maxWidth="Infinity" styleClass="input-field"/>
+                                        <Label fx:id="paymentDetailLabel" text="Test card number" styleClass="field-label"/>
+                                        <PasswordField fx:id="paymentDetailField" promptText="Enter test payment details" styleClass="input-field"/>
+                                    </VBox>
+                                    <Button fx:id="registerButton" text="Register" disable="true" onAction="#register" styleClass="primary-button"/>
+                                    <Label text="Availability is checked again when you register. Pending registrations reserve a seat."
+                                           wrapText="true" styleClass="small-copy"/>
+                                </VBox>
+                            </content>
+                        </ScrollPane>
+                    </content>
+                </Tab>
+                <Tab text="My registrations">
+                    <content>
+                        <VBox spacing="14" styleClass="form-card">
+                            <padding><Insets top="22" right="24" bottom="24" left="24"/></padding>
+                            <Label text="Your event registrations" styleClass="section-title"/>
+                            <TableView fx:id="registrationsTable" VBox.vgrow="ALWAYS" minHeight="200" styleClass="schedule-table">
+                                <placeholder><Label text="You have no registrations yet."/></placeholder>
+                                <columns>
+                                    <TableColumn fx:id="myEventColumn" text="Event" prefWidth="200"/>
+                                    <TableColumn fx:id="myDateColumn" text="Date and time" prefWidth="170"/>
+                                    <TableColumn fx:id="myStatusColumn" text="Registration" prefWidth="130"/>
+                                    <TableColumn fx:id="myPaymentColumn" text="Payment" prefWidth="120"/>
+                                    <TableColumn fx:id="myTicketColumn" text="Ticket reference" prefWidth="270"/>
+                                </columns>
+                            </TableView>
+                            <FlowPane hgap="10" vgap="10">
+                                <Button fx:id="viewTicketButton" text="View ticket" disable="true" onAction="#viewTicket" styleClass="secondary-button"/>
+                                <Button fx:id="cancelRegistrationButton" text="Cancel registration" disable="true" onAction="#cancelRegistration" styleClass="danger-button"/>
+                            </FlowPane>
+                            <Label text="Pending payments have no ticket. Contact the organizer about an unresolved payment or cancellation of a paid registration."
+                                   wrapText="true" styleClass="small-copy"/>
+                        </VBox>
+                    </content>
+                </Tab>
+            </tabs>
+        </TabPane>
+    </VBox>
+</VBox>

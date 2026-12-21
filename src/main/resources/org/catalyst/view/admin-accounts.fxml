@@ -1,0 +1,58 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.CheckBox?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.PasswordField?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.SplitPane?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+<SplitPane xmlns:fx="http://javafx.com/fxml/1" fx:controller="org.catalyst.controller.AdminAccountsController"
+           dividerPositions="0.65" styleClass="admin-split">
+    <VBox spacing="12" minWidth="320" styleClass="form-card, admin-panel">
+        <padding><Insets top="16" right="16" bottom="16" left="16"/></padding>
+        <TextField fx:id="searchField" promptText="Search by name or email" styleClass="input-field"/>
+        <HBox spacing="8">
+            <ComboBox fx:id="roleFilter" promptText="All roles" accessibleText="Filter by role"
+                      maxWidth="Infinity" HBox.hgrow="ALWAYS" styleClass="input-field"/>
+            <ComboBox fx:id="statusFilter" accessibleText="Filter by account status"
+                      maxWidth="Infinity" HBox.hgrow="ALWAYS" styleClass="input-field"/>
+        </HBox>
+        <TableView fx:id="table" VBox.vgrow="ALWAYS" styleClass="admin-table">
+            <columns>
+                <TableColumn fx:id="nameColumn" text="Name" prefWidth="120"/>
+                <TableColumn fx:id="emailColumn" text="Email" prefWidth="190"/>
+                <TableColumn fx:id="roleColumn" text="Role" prefWidth="125"/>
+                <TableColumn fx:id="statusColumn" text="Status" minWidth="64" prefWidth="70"/>
+            </columns>
+        </TableView>
+        <HBox spacing="10">
+            <Button text="New staff account" onAction="#newAccount" styleClass="secondary-button"/>
+            <Button text="Refresh" onAction="#refresh" styleClass="secondary-button"/>
+        </HBox>
+    </VBox>
+    <ScrollPane fitToWidth="true" minWidth="230" styleClass="form-scroll">
+        <VBox spacing="8" styleClass="form-card, admin-panel">
+            <padding><Insets top="16" right="16" bottom="16" left="16"/></padding>
+            <Label fx:id="editorTitle" text="Create staff account" styleClass="section-title"/>
+            <Label text="Name" styleClass="field-label"/>
+            <TextField fx:id="nameField" accessibleText="Name" styleClass="input-field"/>
+            <Label text="Email" styleClass="field-label"/>
+            <TextField fx:id="emailField" accessibleText="Email" styleClass="input-field"/>
+            <Label text="Contact information" styleClass="field-label"/>
+            <TextField fx:id="contactField" accessibleText="Contact information" styleClass="input-field"/>
+            <Label text="Role" styleClass="field-label"/>
+            <ComboBox fx:id="roleField" accessibleText="Role" promptText="Choose a role" maxWidth="Infinity" styleClass="input-field"/>
+            <Label fx:id="passwordLabel" text="Initial password" styleClass="field-label"/>
+            <PasswordField fx:id="passwordField" accessibleText="Initial password" promptText="At least 10 characters" styleClass="input-field"/>
+            <CheckBox fx:id="activeField" text="Active account"/>
+            <Button fx:id="saveButton" text="Create account" onAction="#save" styleClass="primary-button"/>
+            <Label fx:id="message" wrapText="true" styleClass="small-copy"/>
+        </VBox>
+    </ScrollPane>
+</SplitPane>

@@ -1,5 +1,6 @@
 package org.catalyst.service;
 
+import org.catalyst.model.user.AccountDetails;
 import org.catalyst.model.user.User;
 import org.catalyst.model.user.UserFactory;
 import org.catalyst.model.user.UserType;
@@ -7,15 +8,10 @@ import org.catalyst.repo.UserRepository;
 
 import java.sql.SQLException;
 import java.util.Arrays;
-import java.util.Locale;
 import java.util.Optional;
-import java.util.regex.Pattern;
 
 /** Validates sign-up data and coordinates the account factory, hasher, and repository. */
 public final class AuthService {
-    private static final Pattern EMAIL_PATTERN =
-            Pattern.compile("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$");
-
     private final UserRepository userRepository;
     private final PasswordHasher passwordHasher;
     private final String dummyPasswordHash;
@@ -34,42 +30,30 @@ public final class AuthService {
             String organization,
             char[] password) throws SQLException {
         try {
-            String cleanName = name == null ? "" : name.trim();
-            String cleanEmail = email == null ? "" : email.trim().toLowerCase(Locale.ROOT);
-            String cleanContact = contactInfo == null ? "" : contactInfo.trim();
+            UserType role = userFactory == null ? null : userFactory.getUserType();
+            if (role == null || role.isStaff()) {
+                throw new IllegalArgumentException("Choose a public account type.");
+            }
+            AccountDetails details = new AccountDetails(name, email, contactInfo);
             String cleanOrganization = organization == null ? "" : organization.trim();
-
-            if (cleanName.isBlank() || cleanName.length() > 150) {
-                throw new IllegalArgumentException("Enter a name no longer than 150 characters.");
-            }
-            if (cleanEmail.length() > 255 || !EMAIL_PATTERN.matcher(cleanEmail).matches()) {
-                throw new IllegalArgumentException("Enter a valid email address.");
-            }
-            if (cleanContact.length() > 255) {
-                throw new IllegalArgumentException("Contact information must be 255 characters or fewer.");
-            }
-            if (userFactory == null) {
-                throw new IllegalArgumentException("Choose an account type.");
-            }
-            // if (userFactory.getUserType() != UserType.DONOR
-            //         && userFactory.getUserType() != UserType.VOLUNTEER) {
-            //     throw new IllegalArgumentException("Staff accounts cannot be created through sign-up.");
-            // }
             if (cleanOrganization.length() > 200) {
                 throw new IllegalArgumentException("Organization name must be 200 characters or fewer.");
             }
-            if (password == null || password.length < 10 || password.length > 128) {
-                throw new IllegalArgumentException("Your password must be between 10 and 128 characters.");
-            }
-
-            User user = userFactory.createUser(
-                    cleanName, cleanEmail, cleanContact, cleanOrganization);
-            userRepository.create(user, passwordHasher.hash(password));
+            User user = UserFactory.forType(role).createUser(
+                    details.name(), details.email(), details.contactInfo(), cleanOrganization);
+            userRepository.create(user, hashNewPassword(passwordHasher, password));
         } finally {
             if (password != null) {
                 Arrays.fill(password, '\0');
             }
         }
+    }
+
+    static String hashNewPassword(PasswordHasher hasher, char[] password) {
+        if (password == null || password.length < 10 || password.length > 128) {
+            throw new IllegalArgumentException("The password must be between 10 and 128 characters.");
+        }
+        return hasher.hash(password);
     }
 
     public Optional<User> logIn(String email, char[] password) throws SQLException {

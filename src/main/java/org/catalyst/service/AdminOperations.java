@@ -1,0 +1,17 @@
+package org.catalyst.service;
+
+import org.catalyst.model.user.AccountDetails;
+import org.catalyst.model.user.AccountSummary;
+import org.catalyst.model.user.UserType;
+
+import java.sql.SQLException;
+import java.util.List;
+
+/** Administrative use cases exposed to the JavaFX controllers. */
+public interface AdminOperations {
+    List<AccountSummary> listAccounts() throws SQLException;
+
+    void createStaff(AccountDetails details, UserType role, char[] password) throws SQLException;
+
+    void updateAccount(int id, AccountDetails details, UserType role, boolean active) throws SQLException;
+}

@@ -515,28 +515,49 @@
     -fx-cursor: default;
 }
 
+.admin-split {
+    -fx-background-color: transparent;
+    -fx-padding: 0;
+}
+
+.admin-panel {
+    -fx-padding: 18px;
+}
+
+.admin-panel .input-field {
+    -fx-min-height: 38px;
+    -fx-pref-height: 38px;
+}
+
+.admin-table,
 .beneficiary-table {
     -fx-background-color: #fffefa;
     -fx-border-color: #e0e5dc;
     -fx-border-radius: 10px;
 }
 
+.admin-table .column-header-background,
+.admin-table .column-header,
+.admin-table .filler,
 .beneficiary-table .column-header-background,
 .beneficiary-table .column-header,
 .beneficiary-table .filler {
     -fx-background-color: #e5f0e9;
 }
 
+.admin-table .column-header .label,
 .beneficiary-table .column-header .label {
     -fx-text-fill: #214e3d;
     -fx-font-weight: bold;
     -fx-padding: 10px 6px;
 }
 
+.admin-table .table-row-cell:filled:selected,
 .beneficiary-table .table-row-cell:filled:selected {
     -fx-background-color: #2f6b55;
 }
 
+.admin-table .table-row-cell:filled:selected .table-cell,
 .beneficiary-table .table-row-cell:filled:selected .table-cell {
     -fx-text-fill: white;
 }

@@ -12,6 +12,8 @@ import org.catalyst.model.beneficiary.Beneficiary;
 import org.catalyst.repo.DonationRepository;
 import org.catalyst.repo.UserRepository;
 import org.catalyst.repo.VolunteerRepository;
+import org.catalyst.service.AdminOperations;
+import org.catalyst.service.AdminProtectionProxy;
 import org.catalyst.service.AssignmentService;
 import org.catalyst.service.AuthService;
 import org.catalyst.service.BeneficiaryService;
@@ -27,7 +29,11 @@ import java.util.Objects;
 public final class SceneManager {
     private final Stage stage;
     private Scene scene;
-    private final AuthService authService = new AuthService(new UserRepository(), new PasswordHasher());
+    private final UserRepository userRepository = new UserRepository();
+    private final PasswordHasher passwordHasher = new PasswordHasher();
+    private final AuthService authService = new AuthService(userRepository, passwordHasher);
+    private final AdminOperations adminOperations =
+            new AdminProtectionProxy(this::getCurrentUser, userRepository, passwordHasher);
     private final BeneficiaryService beneficiaryService = new BeneficiaryService();
     private final VolunteerRepository volunteerRepository = new VolunteerRepository();
     private final VolunteerService volunteerService = new VolunteerService(volunteerRepository);
@@ -163,6 +169,18 @@ public final class SceneManager {
         if (!canManageBeneficiaries()) {
             throw new SecurityException("Sign in with a beneficiary officer account.");
         }
+    }
+
+    public AdminOperations getAdminOperations() {
+        return adminOperations;
+    }
+
+    public void showAdminDashboard() throws IOException {
+        if (currentUser == null || currentUser.getId() <= 0
+                || currentUser.getUserType() != UserType.ADMINISTRATOR) {
+            throw new SecurityException("Sign in as an administrator.");
+        }
+        show("admin.fxml");
     }
 
     public void showVolunteerDashboard() throws IOException {

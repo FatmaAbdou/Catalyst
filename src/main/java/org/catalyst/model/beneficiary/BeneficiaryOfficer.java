@@ -1,11 +1,12 @@
 package org.catalyst.model.beneficiary;
-import org.catalyst.model.AssistanceRecord;
-
+import org.catalyst.model.assistance.AssistanceRecord;
+import org.catalyst.model.assistance.ImpactEvaluation;
 import org.catalyst.model.user.User;
 import org.catalyst.model.user.UserType;
 import org.catalyst.service.BeneficiaryService;
 
 import java.sql.SQLException;
+import java.time.LocalDate;
 import java.util.List;
 import java.util.Objects;
 
@@ -68,6 +69,38 @@ public final class BeneficiaryOfficer extends User {
 
     public void addNote(AssistanceRecord record, String notes) throws SQLException {
         service().addNote(this, record, notes);
+    }
+
+    public void approveAssistance(
+            Beneficiary beneficiary,
+            int recordID) throws SQLException {
+        service().approveAssistance(this, beneficiary, recordID);
+    }
+
+    public void rejectAssistance(
+            Beneficiary beneficiary,
+            int recordID) throws SQLException {
+        service().rejectAssistance(this, beneficiary, recordID);
+    }
+
+    public void confirmDelivery(
+            Beneficiary beneficiary,
+            int recordID,
+            LocalDate deliveryDate) throws SQLException {
+        service().confirmDelivery(this, beneficiary, recordID, deliveryDate);
+    }
+
+    public void evaluateAssistance(
+            Beneficiary beneficiary,
+            int recordID,
+            ImpactEvaluation evaluation) throws SQLException {
+        service().evaluateAssistance(this, beneficiary, recordID, evaluation);
+    }
+
+    public List<ImpactEvaluation> viewImpactEvaluations(
+            Beneficiary beneficiary,
+            int recordID) throws SQLException {
+        return service().viewImpactEvaluations(this, beneficiary, recordID);
     }
 
     private BeneficiaryService service() {

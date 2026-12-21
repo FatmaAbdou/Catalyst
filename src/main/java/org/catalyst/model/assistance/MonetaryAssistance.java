@@ -1,4 +1,4 @@
-package org.catalyst.model;
+package org.catalyst.model.assistance;
 
 import java.math.BigDecimal;
 import java.math.RoundingMode;
@@ -46,5 +46,19 @@ public final class MonetaryAssistance extends AssistanceRecord {
         }
 
         return "Monetary assistance: " + amount.toPlainString();
+    }
+
+    @Override
+    protected void validateDetails() {
+        if (amount == null) {
+            throw new IllegalStateException(
+                    "Set the monetary assistance amount before distribution."
+            );
+        }
+    }
+
+    @Override
+    protected String performDistribution() {
+        return "Confirmed monetary delivery: " + amount.toPlainString();
     }
 }

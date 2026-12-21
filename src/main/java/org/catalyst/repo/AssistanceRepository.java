@@ -1,9 +1,12 @@
 package org.catalyst.repo;
 
-import org.catalyst.model.AssistanceFactory;
-import org.catalyst.model.AssistanceRecord;
-import org.catalyst.model.InKindAssistance;
-import org.catalyst.model.MonetaryAssistance;
+import org.catalyst.model.assistance.AssistanceFactory;
+import org.catalyst.model.assistance.AssistanceRecord;
+import org.catalyst.model.assistance.AssistanceStatus;
+import org.catalyst.model.assistance.ImpactEvaluation;
+import org.catalyst.model.assistance.InKindAssistance;
+import org.catalyst.model.assistance.MonetaryAssistance;
+import org.catalyst.model.Event.EventSummary;
 
 import java.math.BigDecimal;
 import java.sql.Connection;
@@ -11,6 +14,7 @@ import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.sql.Types;
+import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
 import java.util.Optional;
@@ -20,20 +24,41 @@ public final class AssistanceRepository {
     private static final String SELECT_RECORDS = """
             SELECT a.assistance_id,
                    a.assistance_date,
+                   a.status,
+                   a.event_id,
+                   e.name AS event_name,
                    a.assistance_type,
                    a.amount,
                    a.quantity,
                    a.unit,
                    a.description,
                    a.notes,
+                   b.beneficiary_id,
+                   b.beneficiary_reference,
+                   b.name AS beneficiary_name,
                    c.category_name
             FROM assistance_distributions a
+            JOIN beneficiaries b
+                ON b.beneficiary_id = a.beneficiary_id
             JOIN assistance_categories c
                 ON c.category_id = a.category_id
+            LEFT JOIN events e
+                ON e.event_id = a.event_id
             """;
 
     private final AssistanceFactory factory =
             new AssistanceFactory();
+
+    public record EventAssistanceRow(
+            int assistanceId,
+            int beneficiaryId,
+            String beneficiaryReference,
+            String beneficiaryName,
+            LocalDate deliveryDate,
+            String category,
+            String summary,
+            AssistanceStatus status) {
+    }
 
     public void create(
             int beneficiaryID,
@@ -66,15 +91,16 @@ public final class AssistanceRepository {
                     beneficiary_id,
                     category_id,
                     campaign_id,
-                    assistance_date,
+                    event_id,
                     assistance_type,
                     amount,
                     quantity,
                     unit,
                     description,
-                    notes
+                    notes,
+                    status
                 )
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'PENDING')
                 RETURNING assistance_id
                 """;
 
@@ -92,7 +118,11 @@ public final class AssistanceRepository {
                 statement.setInt(3, campaignID);
             }
 
-            statement.setObject(4, record.getDate());
+            if (record.getEventID() == null) {
+                statement.setNull(4, Types.INTEGER);
+            } else {
+                statement.setInt(4, record.getEventID());
+            }
             statement.setString(5, type);
 
             if (record instanceof MonetaryAssistance monetary) {
@@ -156,6 +186,287 @@ public final class AssistanceRepository {
         }
     }
 
+    public Optional<AssistanceRecord> findByIdForBeneficiary(
+            int recordID,
+            int beneficiaryID) throws SQLException {
+
+        requirePositiveID(recordID);
+        requirePositiveID(beneficiaryID);
+
+        String sql = SELECT_RECORDS + """
+                 WHERE a.assistance_id = ?
+                   AND a.beneficiary_id = ?
+                """;
+
+        Connection connection =
+                DatabaseConnection.getInstance().getConnection();
+
+        try (PreparedStatement statement =
+                     connection.prepareStatement(sql)) {
+
+            statement.setInt(1, recordID);
+            statement.setInt(2, beneficiaryID);
+
+            try (ResultSet result = statement.executeQuery()) {
+                if (!result.next()) {
+                    return Optional.empty();
+                }
+
+                return Optional.of(mapAssistance(result));
+            }
+        }
+    }
+
+    public void approvePending(int recordID, int beneficiaryID)
+            throws SQLException {
+        updatePendingStatus(recordID, beneficiaryID, "APPROVED");
+    }
+
+    public void rejectPending(int recordID, int beneficiaryID)
+            throws SQLException {
+        updatePendingStatus(recordID, beneficiaryID, "REJECTED");
+    }
+
+    public void confirmDelivery(
+            int recordID,
+            int beneficiaryID,
+            LocalDate deliveryDate,
+            String confirmation) throws SQLException {
+
+        requirePositiveID(recordID);
+        requirePositiveID(beneficiaryID);
+
+        if (deliveryDate == null) {
+            throw new IllegalArgumentException("Choose a delivery date.");
+        }
+        if (confirmation == null || confirmation.isBlank()) {
+            throw new IllegalArgumentException("A delivery confirmation is required.");
+        }
+
+        String sql = """
+                UPDATE assistance_distributions
+                SET status = 'DISTRIBUTED',
+                    assistance_date = ?,
+                    distribution_confirmation = ?
+                WHERE assistance_id = ?
+                  AND beneficiary_id = ?
+                  AND status = 'APPROVED'
+                """;
+
+        Connection connection =
+                DatabaseConnection.getInstance().getConnection();
+
+        try (PreparedStatement statement =
+                     connection.prepareStatement(sql)) {
+
+            statement.setObject(1, deliveryDate);
+            statement.setString(2, confirmation);
+            statement.setInt(3, recordID);
+            statement.setInt(4, beneficiaryID);
+
+            if (statement.executeUpdate() != 1) {
+                throw staleAssistanceRecord();
+            }
+        }
+    }
+
+    public void saveEvaluation(
+            int recordID,
+            int beneficiaryID,
+            AssistanceStatus expectedStatus,
+            ImpactEvaluation evaluation) throws SQLException {
+
+        requirePositiveID(recordID);
+        requirePositiveID(beneficiaryID);
+
+        if (expectedStatus != AssistanceStatus.DISTRIBUTED
+                && expectedStatus != AssistanceStatus.EVALUATED) {
+            throw new IllegalArgumentException(
+                    "Only distributed assistance can be evaluated."
+            );
+        }
+        if (evaluation == null || evaluation.evaluationID() != 0) {
+            throw new IllegalArgumentException(
+                    "Provide a new impact evaluation."
+            );
+        }
+
+        String sql = """
+                WITH updated_assistance AS (
+                    UPDATE assistance_distributions
+                    SET status = CASE
+                        WHEN status = 'DISTRIBUTED' THEN 'EVALUATED'
+                        ELSE status
+                    END
+                    WHERE assistance_id = ?
+                      AND beneficiary_id = ?
+                      AND status = ?
+                    RETURNING assistance_id
+                )
+                INSERT INTO impact_evaluations (
+                    assistance_id,
+                    evaluation_date,
+                    impact_score,
+                    outcome,
+                    feedback,
+                    follow_up_required
+                )
+                SELECT assistance_id, ?, ?, ?, ?, ?
+                FROM updated_assistance
+                RETURNING evaluation_id
+                """;
+
+        Connection connection =
+                DatabaseConnection.getInstance().getConnection();
+
+        try (PreparedStatement statement =
+                     connection.prepareStatement(sql)) {
+
+            statement.setInt(1, recordID);
+            statement.setInt(2, beneficiaryID);
+            statement.setString(3, expectedStatus.name());
+            statement.setObject(4, evaluation.evaluationDate());
+            statement.setInt(5, evaluation.impactScore());
+            statement.setString(6, evaluation.outcome());
+            statement.setString(7, evaluation.feedback());
+            statement.setBoolean(8, evaluation.followUpRequired());
+
+            try (ResultSet result = statement.executeQuery()) {
+                if (!result.next()) {
+                    throw staleAssistanceRecord();
+                }
+            }
+        }
+    }
+
+    public List<ImpactEvaluation> findEvaluations(
+            int recordID,
+            int beneficiaryID) throws SQLException {
+
+        requirePositiveID(recordID);
+        requirePositiveID(beneficiaryID);
+
+        String sql = """
+                SELECT e.evaluation_id,
+                       e.evaluation_date,
+                       e.impact_score,
+                       e.outcome,
+                       e.feedback,
+                       e.follow_up_required
+                FROM impact_evaluations e
+                JOIN assistance_distributions a
+                    ON a.assistance_id = e.assistance_id
+                WHERE e.assistance_id = ?
+                  AND a.beneficiary_id = ?
+                ORDER BY e.evaluation_date DESC, e.evaluation_id DESC
+                """;
+
+        Connection connection =
+                DatabaseConnection.getInstance().getConnection();
+
+        List<ImpactEvaluation> evaluations = new ArrayList<>();
+
+        try (PreparedStatement statement =
+                     connection.prepareStatement(sql)) {
+
+            statement.setInt(1, recordID);
+            statement.setInt(2, beneficiaryID);
+
+            try (ResultSet result = statement.executeQuery()) {
+                while (result.next()) {
+                    evaluations.add(new ImpactEvaluation(
+                            result.getInt("evaluation_id"),
+                            result.getDate("evaluation_date").toLocalDate(),
+                            result.getInt("impact_score"),
+                            result.getString("outcome"),
+                            result.getString("feedback"),
+                            result.getBoolean("follow_up_required")
+                    ));
+                }
+            }
+        }
+
+        return List.copyOf(evaluations);
+    }
+
+    public List<EventSummary> findEventsWithAssistance()
+            throws SQLException {
+
+        String sql = """
+                SELECT DISTINCT e.event_id,
+                                e.name,
+                                e.location,
+                                e.starts_at,
+                                e.ticket_price
+                FROM events e
+                JOIN assistance_distributions a
+                    ON a.event_id = e.event_id
+                ORDER BY e.starts_at DESC, e.event_id DESC
+                """;
+
+        Connection connection =
+                DatabaseConnection.getInstance().getConnection();
+
+        List<EventSummary> events = new ArrayList<>();
+
+        try (PreparedStatement statement =
+                     connection.prepareStatement(sql);
+             ResultSet result = statement.executeQuery()) {
+
+            while (result.next()) {
+                events.add(new EventSummary(
+                        result.getInt("event_id"),
+                        result.getString("name"),
+                        result.getString("location"),
+                        result.getTimestamp("starts_at").toLocalDateTime(),
+                        result.getBigDecimal("ticket_price")
+                ));
+            }
+        }
+
+        return List.copyOf(events);
+    }
+
+    public List<EventAssistanceRow> findByEventId(int eventID)
+            throws SQLException {
+
+        requirePositiveID(eventID);
+
+        String sql = SELECT_RECORDS + """
+                 WHERE a.event_id = ?
+                 ORDER BY a.created_date DESC, a.assistance_id DESC
+                """;
+
+        Connection connection =
+                DatabaseConnection.getInstance().getConnection();
+
+        List<EventAssistanceRow> records = new ArrayList<>();
+
+        try (PreparedStatement statement =
+                     connection.prepareStatement(sql)) {
+
+            statement.setInt(1, eventID);
+
+            try (ResultSet result = statement.executeQuery()) {
+                while (result.next()) {
+                    AssistanceRecord record = mapAssistance(result);
+                    records.add(new EventAssistanceRow(
+                            record.getRecordID(),
+                            result.getInt("beneficiary_id"),
+                            result.getString("beneficiary_reference"),
+                            result.getString("beneficiary_name"),
+                            record.getDate(),
+                            record.getCategory(),
+                            record.getSummary(),
+                            record.getStatus()
+                    ));
+                }
+            }
+        }
+
+        return List.copyOf(records);
+    }
+
     public List<AssistanceRecord> findByBeneficiaryId(
             int beneficiaryID) throws SQLException {
 
@@ -163,7 +474,7 @@ public final class AssistanceRepository {
 
         String sql = SELECT_RECORDS + """
                  WHERE a.beneficiary_id = ?
-                 ORDER BY a.assistance_date DESC, a.assistance_id DESC
+                 ORDER BY a.created_date DESC, a.assistance_id DESC
                 """;
 
         Connection connection =
@@ -255,25 +566,62 @@ public final class AssistanceRepository {
         }
     }
 
+    private void updatePendingStatus(
+            int recordID,
+            int beneficiaryID,
+            String nextStatus) throws SQLException {
+
+        requirePositiveID(recordID);
+        requirePositiveID(beneficiaryID);
+
+        String sql = """
+                UPDATE assistance_distributions
+                SET status = ?
+                WHERE assistance_id = ?
+                  AND beneficiary_id = ?
+                  AND status = 'PENDING'
+                """;
+
+        Connection connection =
+                DatabaseConnection.getInstance().getConnection();
+
+        try (PreparedStatement statement =
+                     connection.prepareStatement(sql)) {
+
+            statement.setString(1, nextStatus);
+            statement.setInt(2, recordID);
+            statement.setInt(3, beneficiaryID);
+
+            if (statement.executeUpdate() != 1) {
+                throw staleAssistanceRecord();
+            }
+        }
+    }
+
+    private IllegalStateException staleAssistanceRecord() {
+        return new IllegalStateException(
+                "This assistance record has changed. Refresh and try again."
+        );
+    }
+
     private AssistanceRecord mapAssistance(ResultSet result)
             throws SQLException {
 
         try {
-            AssistanceRecord record = factory.createAssistance(
-                    result.getString("assistance_type")
+            AssistanceStatus status = AssistanceStatus.valueOf(result.getString("status"));
+            AssistanceRecord record = factory.restoreAssistance(
+                    result.getString("assistance_type"), status
             );
 
             record.setRecordID(result.getInt("assistance_id"));
+            record.setEventID(result.getObject("event_id", Integer.class));
+            record.setEventName(result.getString("event_name"));
 
             var date = result.getDate("assistance_date");
-
-            if (date == null) {
-                throw new SQLException(
-                        "The saved assistance record has no delivery date."
-                );
+            if (date != null) {
+                record.setDate(date.toLocalDate());
             }
 
-            record.setDate(date.toLocalDate());
             record.setCategory(result.getString("category_name"));
             record.setNotes(result.getString("notes"));
 
@@ -317,13 +665,12 @@ public final class AssistanceRepository {
             );
         }
 
-        if (record.getDate() == null
-                || record.getCategory() == null
-                || record.getCategory().isBlank()) {
+        if (record.getStatus() != AssistanceStatus.PENDING || record.getDate() != null) {
+            throw new IllegalArgumentException("Provide a pending record without a delivery date.");
+        }
 
-            throw new IllegalArgumentException(
-                    "Set the delivery date and category."
-            );
+        if (record.getCategory() == null || record.getCategory().isBlank()) {
+            throw new IllegalArgumentException("Choose an assistance category.");
         }
 
         if (record instanceof MonetaryAssistance monetary) {

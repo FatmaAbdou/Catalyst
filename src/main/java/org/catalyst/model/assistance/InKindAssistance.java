@@ -1,4 +1,4 @@
-package org.catalyst.model;
+package org.catalyst.model.assistance;
 
 public final class InKindAssistance extends AssistanceRecord {
 
@@ -60,5 +60,25 @@ public final class InKindAssistance extends AssistanceRecord {
         return "In-kind assistance: "
                 + quantity + " " + unit
                 + " of " + itemDescription;
+    }
+
+    @Override
+    protected void validateDetails() {
+        if (itemDescription == null) {
+            throw new IllegalStateException(
+                    "Set the in-kind assistance details before distribution."
+            );
+        }
+
+        if (quantity > 999_999_999) {
+            throw new IllegalStateException(
+                    "Quantity exceeds the database's capacity."
+            );
+        }
+    }
+
+    @Override
+    protected String performDistribution() {
+        return "Confirmed item delivery: " + quantity + " " + unit + " of " + itemDescription;
     }
 }

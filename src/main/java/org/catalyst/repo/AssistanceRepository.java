@@ -83,9 +83,6 @@ public final class AssistanceRepository {
         Connection connection =
                 DatabaseConnection.getInstance().getConnection();
 
-        int categoryID =
-                findCategoryID(connection, record.getCategory());
-
         String sql = """
                 INSERT INTO assistance_distributions (
                     beneficiary_id,
@@ -100,7 +97,10 @@ public final class AssistanceRepository {
                     notes,
                     status
                 )
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 'PENDING')
+                SELECT ?, category_id, ?, ?, ?, ?, ?, ?, ?, ?, 'PENDING'
+                FROM assistance_categories
+                WHERE category_name = ? AND active
+                FOR SHARE
                 RETURNING assistance_id
                 """;
 
@@ -110,46 +110,46 @@ public final class AssistanceRepository {
                      connection.prepareStatement(sql)) {
 
             statement.setInt(1, beneficiaryID);
-            statement.setInt(2, categoryID);
 
             if (campaignID == null) {
-                statement.setNull(3, Types.INTEGER);
+                statement.setNull(2, Types.INTEGER);
             } else {
-                statement.setInt(3, campaignID);
+                statement.setInt(2, campaignID);
             }
 
             if (record.getEventID() == null) {
-                statement.setNull(4, Types.INTEGER);
+                statement.setNull(3, Types.INTEGER);
             } else {
-                statement.setInt(4, record.getEventID());
+                statement.setInt(3, record.getEventID());
             }
-            statement.setString(5, type);
+            statement.setString(4, type);
 
             if (record instanceof MonetaryAssistance monetary) {
-                statement.setBigDecimal(6, monetary.getAmount());
+                statement.setBigDecimal(5, monetary.getAmount());
 
-                statement.setNull(7, Types.NUMERIC);
+                statement.setNull(6, Types.NUMERIC);
+                statement.setNull(7, Types.VARCHAR);
                 statement.setNull(8, Types.VARCHAR);
-                statement.setNull(9, Types.VARCHAR);
             } else {
                 InKindAssistance inKind =
                         (InKindAssistance) record;
 
-                statement.setNull(6, Types.NUMERIC);
+                statement.setNull(5, Types.NUMERIC);
                 statement.setBigDecimal(
                         7,
                         BigDecimal.valueOf(inKind.getQuantity())
                 );
-                statement.setString(8, inKind.getUnit());
-                statement.setString(9, inKind.getItemDescription());
+                statement.setString(7, inKind.getUnit());
+                statement.setString(8, inKind.getItemDescription());
             }
 
-            statement.setString(10, record.getNotes());
+            statement.setString(9, record.getNotes());
 
+            statement.setString(10, record.getCategory());
             try (ResultSet result = statement.executeQuery()) {
                 if (!result.next()) {
-                    throw new SQLException(
-                            "The database did not return an assistance ID."
+                    throw new IllegalArgumentException(
+                            "Choose an active assistance category."
                     );
                 }
 
@@ -534,34 +534,6 @@ public final class AssistanceRepository {
                 }
 
                 return result.getString("notes");
-            }
-        }
-    }
-
-    private int findCategoryID(
-            Connection connection,
-            String category) throws SQLException {
-
-        String sql = """
-                SELECT category_id
-                FROM assistance_categories
-                WHERE category_name = ?
-                """;
-
-        try (PreparedStatement statement =
-                     connection.prepareStatement(sql)) {
-
-            statement.setString(1, category);
-
-            try (ResultSet result = statement.executeQuery()) {
-                if (!result.next()) {
-                    throw new IllegalArgumentException(
-                            "Choose an existing assistance category: "
-                                    + category
-                    );
-                }
-
-                return result.getInt("category_id");
             }
         }
     }

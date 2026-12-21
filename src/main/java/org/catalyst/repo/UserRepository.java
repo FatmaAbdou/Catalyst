@@ -1,16 +1,9 @@
 package org.catalyst.repo;
 
-import org.catalyst.model.beneficiary.BeneficiaryOfficerFactory;
-import org.catalyst.model.user.AdministratorFactory;
-import org.catalyst.model.user.DonationOfficerFactory;
 import org.catalyst.model.user.Donor;
-import org.catalyst.model.user.DonorFactory;
-import org.catalyst.model.user.EventOrganizerFactory;
 import org.catalyst.model.user.User;
 import org.catalyst.model.user.UserFactory;
 import org.catalyst.model.user.UserType;
-import org.catalyst.model.user.VolunteerCoordinatorFactory;
-import org.catalyst.model.user.VolunteerFactory;
 import org.catalyst.service.PasswordHasher;
 
 import java.sql.Connection;
@@ -28,9 +21,7 @@ public final class UserRepository {
         boolean originalAutoCommit = connection.getAutoCommit();
         connection.setAutoCommit(false);
         try {
-            int userId = insertUser(connection, user, passwordHash);
-            assignRole(connection, userId, user);
-            insertProfile(connection, userId, user);
+            int userId = insertAccount(connection, user, passwordHash);
             connection.commit();
             user.setId(userId);
         } catch (SQLException exception) {
@@ -89,11 +80,18 @@ public final class UserRepository {
             if (userType.isEmpty()) {
                 return Optional.empty();
             }
-            UserFactory userFactory = factoryFor(userType.get());
+            UserFactory userFactory = UserFactory.forType(userType.get());
             User user = userFactory.createUser(name, storedEmail, contactInfo, organization);
             user.setId(userId);
             return Optional.of(user);
         }
+    }
+
+    int insertAccount(Connection connection, User user, String passwordHash) throws SQLException {
+        int userId = insertUser(connection, user, passwordHash);
+        assignRole(connection, userId, user);
+        insertProfile(connection, userId, user);
+        return userId;
     }
 
     private int insertUser(Connection connection, User user, String passwordHash) throws SQLException {
@@ -161,7 +159,6 @@ public final class UserRepository {
                 FROM roles r
                 JOIN user_roles ur ON ur.role_id = r.role_id
                 WHERE ur.user_id = ?
-                LIMIT 1
                 """;
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setInt(1, userId);
@@ -176,17 +173,5 @@ public final class UserRepository {
                 }
             }
         }
-    }
-
-    private UserFactory factoryFor(UserType type) {
-        return switch (type) {
-            case DONOR -> new DonorFactory();
-            case VOLUNTEER -> new VolunteerFactory();
-            case DONATION_OFFICER -> new DonationOfficerFactory();
-            case VOLUNTEER_COORDINATOR -> new VolunteerCoordinatorFactory();
-            case EVENT_ORGANIZER -> new EventOrganizerFactory();
-            case BENEFICIARY_OFFICER -> new BeneficiaryOfficerFactory();
-            case ADMINISTRATOR -> new AdministratorFactory();
-        };
     }
 }

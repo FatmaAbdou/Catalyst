@@ -5,6 +5,7 @@ import javafx.scene.control.Label;
 import javafx.scene.control.PasswordField;
 import javafx.scene.control.TextField;
 
+import org.catalyst.model.user.UserType;
 import org.catalyst.model.user.VolunteerCoordinator;
 import org.catalyst.model.volunteer.Volunteer;
 import org.catalyst.service.AuthService;
@@ -42,6 +43,9 @@ public final class LoginController {
                 return;
             }
             sceneManager.setCurrentUser(user.get());
+            if (user.get().getUserType() == UserType.ADMINISTRATOR) {
+                sceneManager.showAdminDashboard();
+            } else if (user.get() instanceof VolunteerCoordinator) {
             if (sceneManager.canManageEvents()) {
                 sceneManager.showEventOrganizer();
             } else if (user.get() instanceof VolunteerCoordinator) {

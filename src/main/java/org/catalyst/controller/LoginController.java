@@ -42,7 +42,9 @@ public final class LoginController {
                 return;
             }
             sceneManager.setCurrentUser(user.get());
-            if (user.get() instanceof VolunteerCoordinator) {
+            if (sceneManager.canManageEvents()) {
+                sceneManager.showEventOrganizer();
+            } else if (user.get() instanceof VolunteerCoordinator) {
                 sceneManager.showCoordinatorDashboard();
             } else if (user.get() instanceof Volunteer) {
                 sceneManager.showVolunteerDashboard();

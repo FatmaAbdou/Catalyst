@@ -34,6 +34,9 @@
                     <Tab fx:id="skillsTab" text="Volunteer Skills">
                         <fx:include fx:id="skills" source="admin-lookup.fxml"/>
                     </Tab>
+                    <Tab fx:id="campaignsTab" text="Campaigns">
+                        <fx:include fx:id="campaigns" source="admin-campaigns.fxml"/>
+                    </Tab>
                 </tabs>
             </TabPane>
         </VBox>

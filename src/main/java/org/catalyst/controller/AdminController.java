@@ -18,6 +18,8 @@ public final class AdminController {
     @FXML private Label navigationMessage;
     @FXML private Tab categoriesTab;
     @FXML private Tab skillsTab;
+    @FXML private Tab campaignsTab;
+    @FXML private AdminCampaignsController campaignsController;
     @FXML private AdminLookupController categoriesController;
     @FXML private AdminLookupController skillsController;
 
@@ -29,6 +31,11 @@ public final class AdminController {
     private void initialize() {
         configureLookup(categoriesTab, categoriesController, LookupCatalog.ASSISTANCE_CATEGORIES);
         configureLookup(skillsTab, skillsController, LookupCatalog.VOLUNTEER_SKILLS);
+        campaignsTab.selectedProperty().addListener((observable, previous, selected) -> {
+            if (selected) {
+                campaignsController.refresh();
+            }
+        });
     }
 
     private void configureLookup(Tab tab, AdminLookupController controller, LookupCatalog catalog) {

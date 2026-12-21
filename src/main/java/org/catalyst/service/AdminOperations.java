@@ -1,5 +1,8 @@
 package org.catalyst.service;
 
+import org.catalyst.model.admin.CampaignDetails;
+import org.catalyst.model.admin.CampaignStatus;
+import org.catalyst.model.admin.CampaignSummary;
 import org.catalyst.model.admin.LookupCatalog;
 import org.catalyst.model.admin.LookupEntry;
 import org.catalyst.model.user.AccountDetails;
@@ -26,4 +29,13 @@ public interface AdminOperations {
     void setLookupEntryActive(LookupCatalog catalog, int id, boolean active) throws SQLException;
 
     void deleteLookupEntry(LookupCatalog catalog, int id) throws SQLException;
+
+    List<CampaignSummary> listCampaigns() throws SQLException;
+
+    void createCampaign(CampaignDetails details) throws SQLException;
+
+    void updateCampaign(int id, CampaignDetails details, CampaignStatus previous, CampaignStatus next)
+            throws SQLException;
+
+    void deleteDraftCampaign(int id) throws SQLException;
 }

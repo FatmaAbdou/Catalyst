@@ -1,0 +1,68 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.DatePicker?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.SplitPane?>
+<?import javafx.scene.control.TableColumn?>
+<?import javafx.scene.control.TableView?>
+<?import javafx.scene.control.TextArea?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.FlowPane?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+<SplitPane xmlns:fx="http://javafx.com/fxml/1" fx:controller="org.catalyst.controller.AdminCampaignsController"
+           dividerPositions="0.63" styleClass="admin-split">
+    <VBox spacing="12" minWidth="320" styleClass="form-card, admin-panel">
+        <padding><Insets top="16" right="16" bottom="16" left="16"/></padding>
+        <TextField fx:id="searchField" promptText="Search campaigns" styleClass="input-field"/>
+        <HBox spacing="8">
+            <ComboBox fx:id="categoryFilter" accessibleText="Filter by category"
+                      maxWidth="Infinity" HBox.hgrow="ALWAYS" styleClass="input-field"/>
+            <ComboBox fx:id="statusFilter" accessibleText="Filter by campaign status"
+                      maxWidth="Infinity" HBox.hgrow="ALWAYS" styleClass="input-field"/>
+        </HBox>
+        <TableView fx:id="table" VBox.vgrow="ALWAYS" styleClass="admin-table">
+            <columns>
+                <TableColumn fx:id="nameColumn" text="Campaign" prefWidth="230"/>
+                <TableColumn fx:id="categoryColumn" text="Category" prefWidth="150"/>
+                <TableColumn fx:id="startColumn" text="Starts" minWidth="88" prefWidth="95"/>
+                <TableColumn fx:id="statusColumn" text="Status" minWidth="80" prefWidth="90"/>
+            </columns>
+        </TableView>
+        <HBox spacing="10">
+            <Button text="New campaign" onAction="#newCampaign" styleClass="secondary-button"/>
+            <Button text="Refresh" onAction="#refresh" styleClass="secondary-button"/>
+        </HBox>
+    </VBox>
+    <VBox spacing="8" minWidth="230" styleClass="form-card, admin-panel">
+        <Label fx:id="editorTitle" styleClass="section-title"/>
+        <ScrollPane fitToWidth="true" hbarPolicy="NEVER" styleClass="form-scroll" VBox.vgrow="ALWAYS">
+            <VBox spacing="8">
+                <padding><Insets right="4" bottom="4"/></padding>
+                <Label text="Campaign name" styleClass="field-label"/>
+                <TextField fx:id="nameField" accessibleText="Campaign name" styleClass="input-field"/>
+                <Label text="Assistance category" styleClass="field-label"/>
+                <ComboBox fx:id="categoryField" promptText="Choose a category" accessibleText="Assistance category"
+                          maxWidth="Infinity" styleClass="input-field"/>
+                <Label text="Description" styleClass="field-label"/>
+                <TextArea fx:id="descriptionField" accessibleText="Description" prefRowCount="3" wrapText="true"/>
+                <Label text="Start date" styleClass="field-label"/>
+                <DatePicker fx:id="startField" accessibleText="Start date" maxWidth="Infinity" styleClass="input-field"/>
+                <Label text="End date" styleClass="field-label"/>
+                <DatePicker fx:id="endField" accessibleText="End date" maxWidth="Infinity" styleClass="input-field"/>
+                <Label text="Fundraising target (optional)" styleClass="field-label"/>
+                <TextField fx:id="targetField" accessibleText="Fundraising target" styleClass="input-field"/>
+                <Label text="Status" styleClass="field-label"/>
+                <ComboBox fx:id="statusField" accessibleText="Status" maxWidth="Infinity" styleClass="input-field"/>
+            </VBox>
+        </ScrollPane>
+        <FlowPane hgap="8" vgap="8">
+            <Button fx:id="saveButton" text="Create draft" onAction="#save" styleClass="primary-button"/>
+            <Button fx:id="deleteButton" text="Delete draft" onAction="#delete" styleClass="danger-button"/>
+        </FlowPane>
+        <Label fx:id="message" wrapText="true" styleClass="small-copy"/>
+    </VBox>
+</SplitPane>

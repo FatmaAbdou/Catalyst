@@ -1,5 +1,8 @@
 package org.catalyst.service;
 
+import org.catalyst.model.admin.CampaignDetails;
+import org.catalyst.model.admin.CampaignStatus;
+import org.catalyst.model.admin.CampaignSummary;
 import org.catalyst.model.admin.LookupCatalog;
 import org.catalyst.model.admin.LookupEntry;
 import org.catalyst.model.user.AccountDetails;
@@ -8,6 +11,7 @@ import org.catalyst.model.user.User;
 import org.catalyst.model.user.UserFactory;
 import org.catalyst.model.user.UserType;
 import org.catalyst.repo.AdminAccountRepository;
+import org.catalyst.repo.CampaignRepository;
 import org.catalyst.repo.LookupRepository;
 
 import java.sql.SQLException;
@@ -17,6 +21,7 @@ final class AdminService implements AdminOperations {
     private final AdminAccountRepository accounts;
     private final PasswordHasher hasher;
     private final LookupRepository lookups = new LookupRepository();
+    private final CampaignRepository campaigns = new CampaignRepository();
 
     AdminService(AdminAccountRepository accounts, PasswordHasher hasher) {
         this.accounts = accounts;
@@ -66,6 +71,30 @@ final class AdminService implements AdminOperations {
     @Override
     public void deleteLookupEntry(LookupCatalog catalog, int id) throws SQLException {
         lookups.delete(catalog, id);
+    }
+
+    @Override
+    public List<CampaignSummary> listCampaigns() throws SQLException {
+        return campaigns.list();
+    }
+
+    @Override
+    public void createCampaign(CampaignDetails details) throws SQLException {
+        campaigns.create(details);
+    }
+
+    @Override
+    public void updateCampaign(int id, CampaignDetails details, CampaignStatus previous, CampaignStatus next)
+            throws SQLException {
+        if (previous == null || !previous.canChangeTo(next)) {
+            throw new IllegalArgumentException("Campaign status progresses from Draft to Active to Completed.");
+        }
+        campaigns.update(id, details, previous, next);
+    }
+
+    @Override
+    public void deleteDraftCampaign(int id) throws SQLException {
+        campaigns.deleteDraft(id);
     }
 
     private String lookupName(String name) {

@@ -1,5 +1,8 @@
 package org.catalyst.service;
 
+import org.catalyst.model.admin.CampaignDetails;
+import org.catalyst.model.admin.CampaignStatus;
+import org.catalyst.model.admin.CampaignSummary;
 import org.catalyst.model.admin.LookupCatalog;
 import org.catalyst.model.admin.LookupEntry;
 import org.catalyst.model.user.AccountDetails;
@@ -78,6 +81,31 @@ public final class AdminProtectionProxy implements AdminOperations {
     public void deleteLookupEntry(LookupCatalog catalog, int id) throws SQLException {
         requireAdministrator();
         delegate.deleteLookupEntry(catalog, id);
+    }
+
+    @Override
+    public List<CampaignSummary> listCampaigns() throws SQLException {
+        requireAdministrator();
+        return delegate.listCampaigns();
+    }
+
+    @Override
+    public void createCampaign(CampaignDetails details) throws SQLException {
+        requireAdministrator();
+        delegate.createCampaign(details);
+    }
+
+    @Override
+    public void updateCampaign(int id, CampaignDetails details, CampaignStatus previous, CampaignStatus next)
+            throws SQLException {
+        requireAdministrator();
+        delegate.updateCampaign(id, details, previous, next);
+    }
+
+    @Override
+    public void deleteDraftCampaign(int id) throws SQLException {
+        requireAdministrator();
+        delegate.deleteDraftCampaign(id);
     }
 
     private void requireAdministrator() throws SQLException {

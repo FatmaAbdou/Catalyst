@@ -18,6 +18,8 @@
 <?import javafx.scene.layout.BorderPane?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.VBox?>
+<?import javafx.scene.control.SplitPane?>
+<?import javafx.scene.web.WebView?>
 <BorderPane xmlns:fx="http://javafx.com/fxml/1" fx:controller="org.catalyst.controller.VolunteerController" styleClass="page">
     <top>
         <HBox alignment="CENTER_LEFT" spacing="12" styleClass="top-bar">
@@ -148,21 +150,40 @@
                     </Tab>
                     <Tab text="Certificates">
                         <content>
-                            <VBox spacing="14" styleClass="form-card">
-                                <padding><Insets top="22" right="28" bottom="28" left="28"/></padding>
-                                <Label text="Your certificates" styleClass="section-title"/>
-                                <Label fx:id="approvedHoursLabel" text="Approved hours: 0"
-                                       styleClass="small-copy"/>
-                                <Label text="Participation certificates are available for tasks with approved service hours."
-                                       styleClass="body-copy" wrapText="true"/>
-                                <ListView fx:id="certificateTasksList" prefHeight="210" styleClass="activity-list"/>
-                                <ComboBox fx:id="certificateTypeBox" promptText="Choose certificate type"
-                                          maxWidth="Infinity" styleClass="input-field"/>
-                                <Label fx:id="certificateInfoLabel" styleClass="small-copy" wrapText="true"/>
-                                <Button fx:id="downloadCertificateButton" text="Download certificate  →"
-                                        onAction="#downloadCertificate"
-                                        styleClass="primary-button"/>
-                            </VBox>
+                            <SplitPane dividerPositions="0.38">
+                                <VBox spacing="12" styleClass="form-card">
+                                    <padding><Insets top="22" right="28" bottom="28" left="28"/></padding>
+                                    <Label text="Generate a certificate" styleClass="section-title"/>
+                                    <Label fx:id="approvedHoursLabel" text="Approved hours: 0"
+                                           styleClass="small-copy"/>
+                                    <Label text="Participation certificates require a task with approved service hours."
+                                           styleClass="body-copy" wrapText="true"/>
+                                    <ListView fx:id="certificateTasksList" prefHeight="150" styleClass="activity-list"/>
+                                    <ComboBox fx:id="certificateTypeBox" promptText="Choose certificate type"
+                                              maxWidth="Infinity" styleClass="input-field"/>
+                                    <Label fx:id="certificateInfoLabel" styleClass="small-copy" wrapText="true"/>
+                                    <HBox spacing="8">
+                                        <Button text="Save" onAction="#saveCertificate"
+                                                styleClass="secondary-button"/>
+                                        <Button fx:id="downloadCertificateButton" text="Download  →"
+                                                onAction="#downloadCertificate" styleClass="primary-button"/>
+                                    </HBox>
+                                    <Label text="Saved certificates" styleClass="section-title"/>
+                                    <ListView fx:id="savedCertificatesList" prefHeight="150" VBox.vgrow="ALWAYS"
+                                              styleClass="activity-list"/>
+                                    <HBox spacing="8">
+                                        <Button text="View" onAction="#viewSavedCertificate"
+                                                styleClass="secondary-button"/>
+                                        <Button text="Download" onAction="#downloadSavedCertificate"
+                                                styleClass="secondary-button"/>
+                                    </HBox>
+                                </VBox>
+                                <VBox spacing="8" VBox.vgrow="ALWAYS" styleClass="form-card">
+                                    <padding><Insets top="18" right="18" bottom="18" left="18"/></padding>
+                                    <Label text="Certificate preview" styleClass="section-title"/>
+                                    <WebView fx:id="savedCertificatePreview" VBox.vgrow="ALWAYS"/>
+                                </VBox>
+                            </SplitPane>
                         </content>
                     </Tab>
                 </tabs>

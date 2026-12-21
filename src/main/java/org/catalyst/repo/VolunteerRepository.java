@@ -3,6 +3,7 @@ package org.catalyst.repo;
 import org.catalyst.model.AvailabilitySlot;
 import org.catalyst.model.AssignmentNotification;
 import org.catalyst.model.ServiceHour;
+import org.catalyst.model.SavedCertificate;
 import org.catalyst.model.Skill;
 import org.catalyst.model.volunteer.Volunteer;
 import org.catalyst.model.volunteer.VolunteerAssignment;
@@ -945,6 +946,54 @@ public final class VolunteerRepository {
                 return result.getInt(1);
             }
         }
+    }
+
+    public void saveCertificate(
+            int userId, String type, String title, Integer taskId, String content)
+            throws SQLException {
+        String sql = """
+                INSERT INTO volunteer_certificates
+                    (user_id, certificate_type, title, task_id, content)
+                VALUES (?, ?, ?, ?, ?)
+                """;
+        try (PreparedStatement statement =
+                     DatabaseConnection.getInstance().getConnection().prepareStatement(sql)) {
+            statement.setInt(1, userId);
+            statement.setString(2, type);
+            statement.setString(3, title);
+            if (taskId == null) {
+                statement.setNull(4, Types.INTEGER);
+            } else {
+                statement.setInt(4, taskId);
+            }
+            statement.setString(5, content);
+            statement.executeUpdate();
+        }
+    }
+
+    public List<SavedCertificate> getCertificates(int userId) throws SQLException {
+        String sql = """
+                SELECT certificate_id, certificate_type, title, content, issued_at
+                FROM volunteer_certificates
+                WHERE user_id = ?
+                ORDER BY issued_at DESC, certificate_id DESC
+                """;
+        List<SavedCertificate> certificates = new ArrayList<>();
+        try (PreparedStatement statement =
+                     DatabaseConnection.getInstance().getConnection().prepareStatement(sql)) {
+            statement.setInt(1, userId);
+            try (ResultSet result = statement.executeQuery()) {
+                while (result.next()) {
+                    certificates.add(new SavedCertificate(
+                            result.getInt("certificate_id"),
+                            result.getString("certificate_type"),
+                            result.getString("title"),
+                            result.getString("content"),
+                            result.getTimestamp("issued_at").toLocalDateTime()));
+                }
+            }
+        }
+        return certificates;
     }
 
     private List<Skill> getTaskSkills(Connection connection, int taskId) throws SQLException {

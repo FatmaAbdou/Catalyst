@@ -21,6 +21,7 @@ import javafx.beans.property.ReadOnlyStringWrapper;
 import javafx.scene.layout.HBox;
 import javafx.scene.layout.Priority;
 import javafx.scene.layout.VBox;
+import javafx.scene.web.WebView;
 import javafx.stage.FileChooser;
 import javafx.util.StringConverter;
 import org.catalyst.model.Certificate;
@@ -32,6 +33,7 @@ import org.catalyst.model.volunteer.VolunteerAssignment;
 import org.catalyst.model.volunteer.VolunteerTask;
 import org.catalyst.service.AssignmentService;
 import org.catalyst.service.VolunteerService;
+import org.catalyst.view.CertificateDocumentAdapter;
 import org.catalyst.view.SceneManager;
 
 import java.io.IOException;
@@ -92,6 +94,9 @@ public final class CoordinatorController implements Observer {
     @FXML private ComboBox<String> certificateTypeBox;
     @FXML private ComboBox<VolunteerTask> certificateTaskBox;
     @FXML private TextArea certificateMessageField;
+    @FXML private ComboBox<Volunteer> certificateVolunteerBox;
+    @FXML private WebView certificatePreview;
+    private CertificateDocumentAdapter certificatePreviewAdapter;
     private List<Volunteer> searchResults = List.of();
     private List<VolunteerAssignment> allScheduleAssignments = List.of();
     private List<VolunteerTask> allTasks = List.of();
@@ -114,6 +119,24 @@ public final class CoordinatorController implements Observer {
         taskDatePicker.setValue(LocalDate.now());
         volunteerLimitField.setText("1");
         certificateTypeBox.getItems().setAll("Participation", "Hours milestone", "Appreciation");
+        certificateVolunteerBox.setConverter(new StringConverter<Volunteer>() {
+            @Override
+            public String toString(Volunteer volunteer) {
+                return volunteer == null ? "" : volunteer.getName();
+            }
+
+            @Override
+            public Volunteer fromString(String value) {
+                if (value == null) {
+                    return null;
+                }
+                return certificateVolunteerBox.getItems().stream()
+                        .filter(volunteer -> volunteer.getName().equals(value))
+                        .findFirst()
+                        .orElse(null);
+            }
+        });
+        certificatePreviewAdapter = new CertificateDocumentAdapter(certificatePreview);
         taskStartBox.getItems().setAll(getTimes());
         taskEndBox.getItems().setAll(getTimes());
         configureScheduleTable();
@@ -159,6 +182,17 @@ public final class CoordinatorController implements Observer {
         certificateTypeBox.valueProperty().addListener(
                 (observable, oldType, type) -> certificateTaskBox.setDisable(
                         !"Participation".equals(type)));
+        certificateVolunteerBox.valueProperty().addListener(
+                (observable, oldVolunteer, volunteer) -> {
+                    loadCertificateTasks(volunteer);
+                    previewCertificate();
+                });
+        certificateTypeBox.valueProperty().addListener(
+                (observable, oldType, type) -> previewCertificate());
+        certificateTaskBox.valueProperty().addListener(
+                (observable, oldTask, task) -> previewCertificate());
+        certificateMessageField.textProperty().addListener(
+                (observable, oldText, text) -> previewCertificate());
 
         try {
             Map<Integer, String> events = volunteerService.getEvents();
@@ -218,6 +252,7 @@ public final class CoordinatorController implements Observer {
     private void searchVolunteers() {
         try {
             searchResults = volunteerService.searchVolunteers(searchField.getText());
+            certificateVolunteerBox.getItems().setAll(searchResults);
             applyVolunteerFilters();
         } catch (IllegalArgumentException exception) {
             showMessage(exception.getMessage());
@@ -342,8 +377,46 @@ public final class CoordinatorController implements Observer {
     }
 
     @FXML
-    private void generateCertificate() {
-        Volunteer volunteer = volunteerList.getSelectionModel().getSelectedItem();
+    private void previewCertificate() {
+        if (certificatePreviewAdapter == null) {
+            return;
+        }
+        try {
+            Certificate certificate = volunteerService.createCertificate(
+                    certificateTypeBox.getValue(),
+                    certificateVolunteerBox.getValue(),
+                    certificateTaskBox.getValue(),
+                    certificateMessageField.getText());
+            certificatePreviewAdapter.preview(certificate.generate());
+        } catch (IllegalArgumentException | SQLException exception) {
+            certificatePreviewAdapter.preview(null);
+        }
+    }
+
+    @FXML
+    private void saveCertificate() {
+        Volunteer volunteer = certificateVolunteerBox.getValue();
+        VolunteerTask task = certificateTaskBox.getValue();
+        try {
+            Certificate certificate = volunteerService.createCertificate(
+                    certificateTypeBox.getValue(),
+                    volunteer,
+                    task,
+                    certificateMessageField.getText());
+            volunteerService.saveCertificate(certificate, volunteer, certificateTypeBox.getValue(), task);
+            certificatePreviewAdapter.preview(certificate.generate());
+            showMessage("Certificate saved.");
+        } catch (IllegalArgumentException exception) {
+            showMessage(exception.getMessage());
+        } catch (SQLException exception) {
+            LOGGER.log(Level.SEVERE, "Could not save the volunteer certificate.", exception);
+            showMessage("The certificate could not be saved.");
+        }
+    }
+
+    @FXML
+    private void downloadCertificate() {
+        Volunteer volunteer = certificateVolunteerBox.getValue();
         VolunteerTask task = certificateTaskBox.getValue();
         try {
             Certificate certificate = volunteerService.createCertificate(
@@ -352,7 +425,7 @@ public final class CoordinatorController implements Observer {
                     task,
                     certificateMessageField.getText());
             FileChooser chooser = new FileChooser();
-            chooser.setTitle("Save volunteer certificate");
+            chooser.setTitle("Download volunteer certificate");
             chooser.getExtensionFilters().add(
                     new FileChooser.ExtensionFilter("HTML documents", "*.html"));
             chooser.setInitialFileName("Catalyst-Certificate.html");
@@ -365,12 +438,13 @@ public final class CoordinatorController implements Observer {
                 output = Path.of(output + ".html");
             }
             Files.writeString(output, certificate.generate(), StandardCharsets.UTF_8);
-            showMessage("Certificate saved. Open the HTML file to print or share it.");
+            certificatePreviewAdapter.preview(certificate.generate());
+            showMessage("Certificate downloaded.");
         } catch (IllegalArgumentException exception) {
             showMessage(exception.getMessage());
         } catch (SQLException | IOException exception) {
-            LOGGER.log(Level.SEVERE, "Could not generate the volunteer certificate.", exception);
-            showMessage("The certificate could not be saved. Please try again.");
+            LOGGER.log(Level.SEVERE, "Could not download the volunteer certificate.", exception);
+            showMessage("The certificate could not be downloaded. Please try again.");
         }
     }
 

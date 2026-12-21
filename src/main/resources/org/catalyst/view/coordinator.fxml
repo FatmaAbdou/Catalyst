@@ -16,6 +16,8 @@
 <?import javafx.scene.layout.BorderPane?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.VBox?>
+<?import javafx.scene.control.SplitPane?>
+<?import javafx.scene.web.WebView?>
 <BorderPane xmlns:fx="http://javafx.com/fxml/1"
             fx:controller="org.catalyst.controller.CoordinatorController"
             styleClass="page">
@@ -151,21 +153,36 @@
                     </Tab>
                     <Tab text="Certificates">
                         <content>
-                            <VBox spacing="12" styleClass="form-card">
-                                <padding><Insets top="22" right="28" bottom="28" left="28"/></padding>
-                                <Label text="Generate a volunteer certificate" styleClass="section-title"/>
-                                <Label text="Select a volunteer from the Assignments tab first."
-                                       styleClass="small-copy" wrapText="true"/>
-                                <ComboBox fx:id="certificateTypeBox" promptText="Certificate type"
-                                          maxWidth="Infinity" styleClass="input-field"/>
-                                <ComboBox fx:id="certificateTaskBox" promptText="Approved participation task"
-                                          maxWidth="Infinity" styleClass="input-field"/>
-                                <TextArea fx:id="certificateMessageField"
-                                          promptText="Personal appreciation message (for appreciation certificates)"
-                                          prefRowCount="3" wrapText="true" styleClass="text-area"/>
-                                <Button text="Generate certificate  →" onAction="#generateCertificate"
-                                        styleClass="secondary-button"/>
-                            </VBox>
+                            <SplitPane dividerPositions="0.34">
+                                <VBox spacing="12" styleClass="form-card">
+                                    <padding><Insets top="22" right="28" bottom="28" left="28"/></padding>
+                                    <Label text="Create a volunteer certificate" styleClass="section-title"/>
+                                    <Label text="1. Choose the recipient" styleClass="small-copy"/>
+                                    <ComboBox fx:id="certificateVolunteerBox" promptText="Volunteer"
+                                              maxWidth="Infinity" styleClass="input-field"/>
+                                    <Label text="2. Choose the certificate" styleClass="small-copy"/>
+                                    <ComboBox fx:id="certificateTypeBox" promptText="Certificate type"
+                                              maxWidth="Infinity" styleClass="input-field"/>
+                                    <ComboBox fx:id="certificateTaskBox" promptText="Approved participation task"
+                                              maxWidth="Infinity" styleClass="input-field"/>
+                                    <TextArea fx:id="certificateMessageField"
+                                              promptText="Personal appreciation message"
+                                              prefRowCount="3" wrapText="true" styleClass="text-area"/>
+                                    <HBox spacing="8">
+                                        <Button text="Preview" onAction="#previewCertificate"
+                                                styleClass="secondary-button"/>
+                                        <Button text="Save" onAction="#saveCertificate"
+                                                styleClass="secondary-button"/>
+                                        <Button text="Download" onAction="#downloadCertificate"
+                                                styleClass="primary-button"/>
+                                    </HBox>
+                                </VBox>
+                                <VBox spacing="8" VBox.vgrow="ALWAYS" styleClass="form-card">
+                                    <padding><Insets top="18" right="18" bottom="18" left="18"/></padding>
+                                    <Label text="Certificate preview" styleClass="section-title"/>
+                                    <WebView fx:id="certificatePreview" VBox.vgrow="ALWAYS"/>
+                                </VBox>
+                            </SplitPane>
                         </content>
                     </Tab>
                 </tabs>

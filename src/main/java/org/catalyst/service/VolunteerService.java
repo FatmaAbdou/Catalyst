@@ -3,6 +3,7 @@ package org.catalyst.service;
 import org.catalyst.model.AvailabilitySlot;
 import org.catalyst.model.AssignmentNotification;
 import org.catalyst.model.Certificate;
+import org.catalyst.model.SavedCertificate;
 import org.catalyst.model.CertificateFactory;
 import org.catalyst.model.AppreciationCertificateFactory;
 import org.catalyst.model.HoursMilestoneCertificateFactory;
@@ -223,6 +224,27 @@ public final class VolunteerService {
         };
         int approvedHours = repository.getApprovedHours(volunteer.getId());
         return factory.create(volunteer, task, approvedHours, message);
+    }
+
+    public void saveCertificate(
+            Certificate certificate, Volunteer volunteer, String type, VolunteerTask task)
+            throws SQLException {
+        if (certificate == null || volunteer == null) {
+            throw new IllegalArgumentException("Select a volunteer and generate a certificate.");
+        }
+        repository.saveCertificate(
+                volunteer.getId(),
+                type,
+                certificate.getTitle(),
+                task == null ? null : task.id(),
+                certificate.generate().content());
+    }
+
+    public List<SavedCertificate> getCertificates(Volunteer volunteer) throws SQLException {
+        if (volunteer == null) {
+            throw new IllegalArgumentException("Select a volunteer.");
+        }
+        return repository.getCertificates(volunteer.getId());
     }
 
     private void validateHours(LocalDate date, BigDecimal hours) {

@@ -19,6 +19,10 @@ public abstract class Certificate {
         return render(buildTitle(), buildBody(), buildFooter());
     }
 
+    public String getTitle() {
+        return buildTitle();
+    }
+
     protected abstract String buildTitle();
 
     protected abstract String buildBody();

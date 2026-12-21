@@ -7,7 +7,9 @@
 <!-- Add controller bindings when implementing screen behavior. -->
 <BorderPane xmlns:fx="http://javafx.com/fxml/1"
             prefWidth="1100" prefHeight="760" styleClass="page"
-            stylesheets="@/org/catalyst/view/theme.css">
+            stylesheets="@/org/catalyst/view/theme.css"
+            fx:controller="org.catalyst.controller.EventOrganizerController">
+
     <top>
         <HBox alignment="CENTER_LEFT" spacing="12" styleClass="top-bar">
             <padding><Insets top="14" right="36" bottom="14" left="36"/></padding>

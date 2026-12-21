@@ -23,6 +23,8 @@ import javafx.stage.FileChooser;
 import javafx.util.StringConverter;
 import org.catalyst.model.AvailabilitySlot;
 import org.catalyst.model.AssignmentNotification;
+import org.catalyst.model.Event.EventNotice;
+import javafx.scene.control.Tab;
 import org.catalyst.model.Certificate;
 import org.catalyst.model.SavedCertificate;
 import org.catalyst.model.ServiceHour;
@@ -66,6 +68,13 @@ public final class VolunteerController {
     private List<Skill> currentSkills = List.of();
     private int approvedHours;
 
+    private boolean eventNoticeBusy;
+    private int unreadAssignmentNotifications;
+    @FXML private Tab notificationsTab;
+    @FXML private ListView<EventNotice> eventNoticesList;
+    @FXML private TextArea eventNoticeDetailsArea;
+    @FXML private Button refreshNotificationsButton;
+    @FXML private Button markEventNoticeReadButton;
     @FXML private Label greetingLabel;
     @FXML private Label messageLabel;
     @FXML private Label hoursLimitLabel;
@@ -154,6 +163,21 @@ public final class VolunteerController {
                 (observable, oldCertificate, certificate) -> viewSavedCertificate(certificate));
         configureScheduleTable();
         notificationsList.setCellFactory(list -> createNotificationCell());
+        eventNoticesList.setPlaceholder(new Label("No event notices."));
+        eventNoticesList.setCellFactory(list -> new ListCell<>() {
+            @Override
+            protected void updateItem(EventNotice notice, boolean empty) {
+                super.updateItem(notice, empty);
+                setText(empty || notice == null ? null : notice.toString());
+                getStyleClass().remove("unread-notification");
+                if (!empty && notice != null && !notice.read()) getStyleClass().add("unread-notification");
+            }
+        });
+        eventNoticesList.getSelectionModel().selectedItemProperty().addListener(
+                (observable, oldNotice, notice) -> showEventNoticeDetails(notice));
+        notificationsTab.selectedProperty().addListener((observable, wasSelected, selected) -> {
+            if (selected) refreshNotifications();
+        });
         assignmentsList.getSelectionModel().selectedItemProperty().addListener(
                 (observable, oldAssignment, assignment) -> updateHoursLimit(assignment));
         notificationsList.getSelectionModel().selectedItemProperty().addListener(
@@ -343,8 +367,9 @@ public final class VolunteerController {
         notificationsList.getItems().setAll(
                 volunteerService.getAssignmentNotifications(volunteer));
         scheduleTable.getItems().setAll(volunteerService.getScheduleAssignments(volunteer));
-        notificationCountLabel.setText(Integer.toString(
-                volunteerService.getUnreadAssignmentNotificationCount(volunteer)));
+        unreadAssignmentNotifications = volunteerService.getUnreadAssignmentNotificationCount(volunteer);
+        updateNotificationBadge();
+        loadEventNotices(volunteer, null);
         assignmentsList.setPlaceholder(new Label("No assignments yet."));
         hoursList.setPlaceholder(new Label("No service hours have been submitted yet."));
         notificationsList.setPlaceholder(new Label("No assignment notifications."));
@@ -639,4 +664,76 @@ public final class VolunteerController {
     private void showMessage(String message) {
         messageLabel.setText(message);
     }
+    @FXML
+    private void refreshNotifications() {
+        if (!(sceneManager.getCurrentUser() instanceof Volunteer volunteer)) return;
+        try {
+            notificationsList.getItems().setAll(volunteerService.getAssignmentNotifications(volunteer));
+            unreadAssignmentNotifications = volunteerService.getUnreadAssignmentNotificationCount(volunteer);
+            updateNotificationBadge();
+            loadEventNotices(volunteer, null);
+        } catch (SQLException exception) {
+            LOGGER.log(Level.WARNING, "Could not refresh notifications.", exception);
+            showMessage("Notifications could not be refreshed.");
+        }
+    }
+
+    private void loadEventNotices(Volunteer volunteer, Integer markReadId) {
+        if (eventNoticeBusy) return;
+        eventNoticeBusy = true;
+        refreshNotificationsButton.setDisable(true);
+        markEventNoticeReadButton.setDisable(true);
+        Integer selectedId = markReadId != null ? markReadId
+                : eventNoticesList.getSelectionModel().getSelectedItem() == null ? null
+                : eventNoticesList.getSelectionModel().getSelectedItem().id();
+        javafx.concurrent.Task<List<EventNotice>> task = new javafx.concurrent.Task<>() {
+            @Override protected List<EventNotice> call() throws Exception {
+                var service = sceneManager.getEventRegistrationService();
+                if (markReadId != null) service.markEventNoticeRead(volunteer, markReadId);
+                return service.listEventNotices(volunteer);
+            }
+        };
+        task.setOnSucceeded(event -> {
+            eventNoticeBusy = false;
+            refreshNotificationsButton.setDisable(false);
+            if (sceneManager.getCurrentUser() != volunteer) return;
+            eventNoticesList.getItems().setAll(task.getValue());
+            eventNoticesList.getSelectionModel().select(task.getValue().stream()
+                    .filter(notice -> java.util.Objects.equals(notice.id(), selectedId)).findFirst().orElse(null));
+            updateNotificationBadge();
+            showEventNoticeDetails(eventNoticesList.getSelectionModel().getSelectedItem());
+        });
+        task.setOnFailed(event -> {
+            eventNoticeBusy = false;
+            refreshNotificationsButton.setDisable(false);
+            if (sceneManager.getCurrentUser() != volunteer) return;
+            LOGGER.log(Level.WARNING, "Could not load event notices.", task.getException());
+            eventNoticeDetailsArea.setText("Event notices could not be refreshed. Click Refresh notifications to retry.");
+            EventNotice selected = eventNoticesList.getSelectionModel().getSelectedItem();
+            markEventNoticeReadButton.setDisable(selected == null || selected.read());
+        });
+        Thread worker = new Thread(task, "volunteer-event-notices");
+        worker.setDaemon(true);
+        worker.start();
+    }
+
+    @FXML
+    private void markEventNoticeRead() {
+        if (!(sceneManager.getCurrentUser() instanceof Volunteer volunteer)) return;
+        EventNotice notice = eventNoticesList.getSelectionModel().getSelectedItem();
+        if (notice != null && !notice.read()) loadEventNotices(volunteer, notice.id());
+    }
+
+    private void showEventNoticeDetails(EventNotice notice) {
+        eventNoticeDetailsArea.setText(notice == null ? "Select an event notice to read its message."
+                : notice.subject() + "\nEvent: " + notice.eventName() + "\n" + notice.sentAt()
+                + "\nExternal channel: " + notice.channel() + " (" + notice.deliveryStatus() + ")\n\n" + notice.body());
+        markEventNoticeReadButton.setDisable(eventNoticeBusy || notice == null || notice.read());
+    }
+
+    private void updateNotificationBadge() {
+        long unreadEvents = eventNoticesList.getItems().stream().filter(notice -> !notice.read()).count();
+        notificationCountLabel.setText(Long.toString(unreadAssignmentNotifications + unreadEvents));
+    }
+
 }

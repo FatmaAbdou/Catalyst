@@ -21,5 +21,8 @@ public final class WorkshopEvent extends Event {
 //    public void validateParticipant(User user) {
 //        // TODO: Implement this event type's participation rules.
 //    }
+    public String getInstructor() { return instructor; }
+    public String getTopic() { return topic; }
+    public String getPrerequisiteSkills() { return prerequisiteSkills; }
 }
 

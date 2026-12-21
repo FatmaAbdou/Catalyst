@@ -108,7 +108,6 @@
                 <version>0.0.8</version>
                 <configuration>
                     <mainClass>org.catalyst.Main</mainClass>
-
                 </configuration>
             </plugin>
         </plugins>

@@ -114,23 +114,39 @@
                             </VBox>
                         </content>
                     </Tab>
-                    <Tab text="">
+                                        <Tab fx:id="notificationsTab" text="">
                         <graphic>
                             <HBox alignment="CENTER" spacing="7">
-                                <Label text="Notifications" />
-                                <Label fx:id="notificationCountLabel" styleClass="notification-badge" text="0" />
+                                <Label text="Notifications"/>
+                                <Label fx:id="notificationCountLabel" styleClass="notification-badge" text="0"/>
                             </HBox>
                         </graphic>
                         <content>
-                            <VBox spacing="12" styleClass="form-card">
-                                <padding><Insets bottom="28" left="28" right="28" top="22" /></padding>
-                                <Label styleClass="section-title" text="Assignment notifications" />
-                                <ListView fx:id="notificationsList" styleClass="activity-list" VBox.vgrow="ALWAYS" />
-                                <Label fx:id="notificationDetailsLabel" styleClass="body-copy" text="Select a notification to see its task details." wrapText="true" />
-                                <Button onAction="#markNotificationRead" styleClass="secondary-button" text="Mark selected as read" />
-                            </VBox>
+                            <ScrollPane fitToWidth="true" hbarPolicy="NEVER" styleClass="form-scroll">
+                                <content>
+                                    <VBox spacing="12" styleClass="form-card">
+                                        <padding><Insets bottom="28" left="28" right="28" top="22"/></padding>
+                                        <Button fx:id="refreshNotificationsButton" text="Refresh notifications"
+                                                onAction="#refreshNotifications" styleClass="secondary-button"/>
+                                        <Label text="Assignment notifications" styleClass="section-title"/>
+                                        <ListView fx:id="notificationsList" prefHeight="160" minHeight="100" styleClass="activity-list"/>
+                                        <Label fx:id="notificationDetailsLabel" styleClass="body-copy"
+                                               text="Select a notification to see its task details." wrapText="true"/>
+                                        <Button onAction="#markNotificationRead" text="Mark selected assignment as read" styleClass="secondary-button"/>
+                                        <Label text="Event notices" styleClass="section-title"/>
+                                        <Label text="Your in-app copies of organizer messages. Email and SMS outcomes are shown separately."
+                                               wrapText="true" styleClass="small-copy"/>
+                                        <ListView fx:id="eventNoticesList" prefHeight="180" minHeight="100" styleClass="activity-list"/>
+                                        <TextArea fx:id="eventNoticeDetailsArea" editable="false" wrapText="true" prefRowCount="6"
+                                                  text="Select an event notice to read its message." styleClass="text-area"/>
+                                        <Button fx:id="markEventNoticeReadButton" onAction="#markEventNoticeRead"
+                                                text="Mark selected event notice as read" disable="true" styleClass="secondary-button"/>
+                                    </VBox>
+                                </content>
+                            </ScrollPane>
                         </content>
                     </Tab>
+
                     <Tab text="Certificates">
                         <content>
                             <SplitPane dividerPositions="0.38">

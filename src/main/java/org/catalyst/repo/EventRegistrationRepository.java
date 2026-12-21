@@ -1,5 +1,7 @@
 package org.catalyst.repo;
 
+import org.catalyst.model.Event.EventNotice;
+
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
@@ -282,6 +284,38 @@ public final class EventRegistrationRepository {
             }
         }
         return registrations;
+    }
+
+    public List<EventNotice> findEventNotices(int userId) throws SQLException {
+        List<EventNotice> notices = new ArrayList<>();
+        try (Connection connection = DatabaseConnection.getInstance().openConnection();
+             PreparedStatement statement = connection.prepareStatement("""
+                     SELECT c.communication_id, e.name AS event_name, c.subject, c.message_content,
+                            c.sent_at, c.channel, c.sending_status, c.read_at
+                     FROM communications c JOIN events e ON e.event_id = c.event_id
+                     WHERE c.recipient_user_id = ?
+                     ORDER BY c.sent_at DESC, c.communication_id DESC
+                     """)) {
+            statement.setInt(1, userId);
+            try (ResultSet result = statement.executeQuery()) {
+                while (result.next()) notices.add(new EventNotice(result.getInt("communication_id"),
+                        result.getString("event_name"), result.getString("subject"), result.getString("message_content"),
+                        result.getObject("sent_at", LocalDateTime.class), result.getString("channel"),
+                        result.getString("sending_status"), result.getTimestamp("read_at") != null));
+            }
+        }
+        return notices;
+    }
+
+    public void markEventNoticeRead(int userId, int noticeId) throws SQLException {
+        try (Connection connection = DatabaseConnection.getInstance().openConnection();
+             PreparedStatement statement = connection.prepareStatement("""
+                     UPDATE communications SET read_at = COALESCE(read_at, CURRENT_TIMESTAMP)
+                     WHERE communication_id = ? AND recipient_user_id = ? AND event_id IS NOT NULL
+                     """)) {
+            statement.setInt(1, noticeId); statement.setInt(2, userId);
+            if (statement.executeUpdate() != 1) throw new IllegalArgumentException("Event notice not found for this user.");
+        }
     }
 
 }

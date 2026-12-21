@@ -4,7 +4,7 @@
 <?import javafx.scene.control.*?>
 <?import javafx.scene.layout.*?>
 
-<!-- Add controller bindings when implementing screen behavior. -->
+<!-- Organizer actions are wired by EventOrganizerController. -->
 <BorderPane xmlns:fx="http://javafx.com/fxml/1"
             fx:controller="org.catalyst.controller.EventOrganizerController" prefWidth="1100" prefHeight="760" styleClass="page"
             stylesheets="@/org/catalyst/view/theme.css">
@@ -161,7 +161,7 @@
                                         <TextField fx:id="noticeSubjectField" promptText="Message subject" styleClass="input-field"/>
                                         <Label text="Message" styleClass="field-label"/>
                                         <TextArea fx:id="noticeBodyField" promptText="What would you like participants to know?" prefRowCount="4" wrapText="true" styleClass="text-area"/>
-                                        <Label text="Messages use each participant's preferred notification channel." wrapText="true" styleClass="small-copy"/>
+                                        <Label text="Notices use each participant's preferred channel. Current email and SMS delivery is simulated." wrapText="true" styleClass="small-copy"/>
                                         <Button fx:id="sendNoticeButton" text="Send notice  →" disable="true" styleClass="primary-button"/>
                                     </VBox>
                                 </content>

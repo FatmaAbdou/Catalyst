@@ -1,5 +1,7 @@
 package org.catalyst.service;
 
+import org.catalyst.model.Event.EventNotice;
+
 import org.catalyst.model.payment.PaymentMethod;
 import org.catalyst.model.payment.PaymentResult;
 import org.catalyst.model.payment.PaymentStrategy;
@@ -225,6 +227,16 @@ public final class EventRegistrationService {
                 throw exception;
             }
         }
+    }
+
+    public List<EventNotice> listEventNotices(User actor) throws SQLException {
+        requireParticipant(actor);
+        return registrationRepository.findEventNotices(actor.getId());
+    }
+
+    public void markEventNoticeRead(User actor, int noticeId) throws SQLException {
+        requireParticipant(actor);
+        registrationRepository.markEventNoticeRead(actor.getId(), noticeId);
     }
 
 }

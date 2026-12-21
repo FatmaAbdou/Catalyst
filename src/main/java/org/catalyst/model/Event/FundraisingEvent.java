@@ -17,4 +17,5 @@ public final class FundraisingEvent extends Event {
 //    public void validateParticipant(User user) {
 //        // TODO: Implement this event type's participation rules.
 //    }
+    public float getFundraisingGoal() { return fundraisingGoal; }
 }

@@ -7,7 +7,7 @@ import java.sql.Connection;
 import java.sql.DriverManager;
 import java.sql.SQLException;
 
-/** Provides one shared PostgreSQL connection for the application. */
+/** Provides the legacy shared connection and dedicated connections for transactions. */
 public final class DatabaseConnection {
 
     private static final DatabaseConnection INSTANCE = new DatabaseConnection();
@@ -30,17 +30,7 @@ public final class DatabaseConnection {
     /** Returns the shared connection, opening it the first time it is needed. */
     public synchronized Connection getConnection() throws SQLException {
         if (connection == null || connection.isClosed()) {
-
-            String host = requiredEnv("DB_HOST");
-            String port = requiredEnv("DB_PORT");
-            String database = requiredEnv("DB_NAME");
-            String username = requiredEnv("DB_USER");
-            String password = requiredEnv("DB_PASSWORD");
-
-            String url = "jdbc:postgresql://" + host + ":" + port
-                    + "/" + database + "?sslmode=require";
-
-            connection = DriverManager.getConnection(url, username, password);
+            connection = openConnection();
         }
 
         return connection;
@@ -52,6 +42,13 @@ public final class DatabaseConnection {
             connection.close();
         }
         connection = null;
+    }
+
+    /** Opens a dedicated connection. The caller must close it. */
+    public Connection openConnection() throws SQLException {
+        String url = "jdbc:postgresql://" + requiredEnv("DB_HOST") + ":"
+                + requiredEnv("DB_PORT") + "/" + requiredEnv("DB_NAME") + "?sslmode=require";
+        return DriverManager.getConnection(url, requiredEnv("DB_USER"), requiredEnv("DB_PASSWORD"));
     }
 
     private String requiredEnv(String name) throws SQLException {

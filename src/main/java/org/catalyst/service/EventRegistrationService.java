@@ -1,114 +1,171 @@
 package org.catalyst.service;
 
+import org.catalyst.model.payment.PaymentMethod;
+import org.catalyst.model.payment.PaymentResult;
+import org.catalyst.model.payment.PaymentStrategy;
 import org.catalyst.repo.DatabaseConnection;
 import org.catalyst.repo.EventRegistrationRepository;
 
+import java.math.BigDecimal;
 import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
 import java.util.UUID;
-import java.math.BigDecimal;
 
 public final class EventRegistrationService {
     private final EventRegistrationRepository registrationRepository;
+
     private record RegistrationTerms(int capacity, BigDecimal ticketPrice) {}
+    private record Reservation(int registrationId, int paymentId, BigDecimal amount) {}
 
     public EventRegistrationService(EventRegistrationRepository registrationRepository) {
         this.registrationRepository = registrationRepository;
     }
 
+    // Preserve the existing entry point for free events.
     public int register(int userId, int eventId) throws SQLException {
-        Connection connection = DatabaseConnection.getInstance().getConnection();
-        boolean originalAutoCommit = connection.getAutoCommit();
-        connection.setAutoCommit(false);
+        return register(userId, eventId, null);
+    }
+
+    public int register(int userId, int eventId, PaymentStrategy strategy) throws SQLException {
+        Reservation reservation = reserve(userId, eventId, strategy);
+        if (reservation.paymentId() == 0) {
+            return reservation.registrationId();
+        }
+
+        // Payment runs after committing the seat reservation and releasing the event lock.
+        PaymentResult result;
+        try {
+            result = strategy.pay(reservation.amount());
+            if (result == null || result.status() == null) {
+                throw new IllegalStateException("Payment returned no valid result.");
+            }
+            if (result.isConfirmed() && (result.providerReference() == null
+                    || result.providerReference().isBlank())) {
+                throw new IllegalStateException("Confirmed payment has no provider reference.");
+            }
+        } catch (RuntimeException exception) {
+            // An exception does not prove payment failed. Keep the pending record for reconciliation.
+            throw new IllegalStateException("Payment outcome is unknown for registration "
+                    + reservation.registrationId() + ". Check it before retrying payment.", exception);
+        }
 
         try {
-            RegistrationTerms terms = lockUpcomingEvent(connection, eventId);
+            savePaymentResult(reservation, result);
+        } catch (SQLException exception) {
+            throw new SQLException("Payment returned " + result.status() + " for registration "
+                    + reservation.registrationId() + ", but saving the result could not be confirmed. "
+                    + "Check payment " + reservation.paymentId() + " with provider reference "
+                    + result.providerReference() + " before retrying.", exception);
+        }
+        // The caller can retrieve the persisted registration/payment status for display.
+        return reservation.registrationId();
+    }
 
-            if (countReservedSeats(connection, eventId) >= terms.capacity()) {
-                throw new IllegalStateException("This event is full.");
-            }
-
-            int registrationId;
-            if (terms.ticketPrice().signum() == 0) {
-                String ticketReference = UUID.randomUUID().toString();
-                registrationId = registrationRepository.insertConfirmed(
-                        connection, eventId, userId, ticketReference);
-            } else {
-                registrationId = registrationRepository.insertPending(
-                        connection, eventId, userId);
-            }
-
-            connection.commit();
-            return registrationId;
-        } catch (SQLException | RuntimeException exception) {
+    private Reservation reserve(int userId, int eventId, PaymentStrategy strategy) throws SQLException {
+        if (userId <= 0 || eventId <= 0) {
+            throw new IllegalArgumentException("Choose a saved user and event.");
+        }
+        try (Connection connection = DatabaseConnection.getInstance().openConnection()) {
+            connection.setAutoCommit(false);
             try {
-                connection.rollback();
-            } catch (SQLException rollbackException) {
-                exception.addSuppressed(rollbackException);
+                RegistrationTerms terms = lockUpcomingEvent(connection, eventId);
+                boolean paid = terms.ticketPrice().signum() > 0;
+                if (paid && (strategy == null || (strategy.getMethod() != PaymentMethod.CARD
+                        && strategy.getMethod() != PaymentMethod.INSTAPAY))) {
+                    throw new IllegalArgumentException("Choose Card or InstaPay for a paid event.");
+                }
+                if (registrationRepository.hasActiveRegistration(connection, eventId, userId)) {
+                    throw new IllegalStateException("This user is already registered for the event.");
+                }
+                if (countReservedSeats(connection, eventId) >= terms.capacity()) {
+                    throw new IllegalStateException("This event is full.");
+                }
+
+                int registrationId;
+                int paymentId = 0;
+                if (paid) {
+                    registrationId = registrationRepository.insertPending(connection, eventId, userId);
+                    paymentId = registrationRepository.insertPendingPayment(
+                            connection, registrationId, terms.ticketPrice(), strategy.getMethod());
+                } else {
+                    registrationId = registrationRepository.insertConfirmed(
+                            connection, eventId, userId, UUID.randomUUID().toString());
+                }
+                connection.commit();
+                return new Reservation(registrationId, paymentId, terms.ticketPrice());
+            } catch (SQLException | RuntimeException exception) {
+                rollback(connection, exception);
+                throw exception;
             }
-            throw exception;
-        } finally {
-            connection.setAutoCommit(originalAutoCommit);
         }
     }
 
-    private RegistrationTerms lockUpcomingEvent(Connection connection, int eventId)
-            throws SQLException {
+    private void savePaymentResult(Reservation reservation, PaymentResult result) throws SQLException {
+        boolean confirmedRegistration;
+        try (Connection connection = DatabaseConnection.getInstance().openConnection()) {
+            connection.setAutoCommit(false);
+            try {
+                confirmedRegistration = registrationRepository.applyPaymentResult(
+                        connection, reservation.registrationId(), reservation.paymentId(), result);
+                connection.commit();
+            } catch (SQLException | RuntimeException exception) {
+                rollback(connection, exception);
+                throw exception;
+            }
+        }
+        if (result.isConfirmed() && !confirmedRegistration) {
+            throw new IllegalStateException("Payment was recorded for registration "
+                    + reservation.registrationId() + ", but the signup or event no longer allows confirmation. "
+                    + "Organizer review and a refund decision are required.");
+        }
+    }
+
+    private RegistrationTerms lockUpcomingEvent(Connection connection, int eventId) throws SQLException {
         String sql = """
                 SELECT status, capacity, ticket_price
-                FROM events
-                WHERE event_id = ?
-                FOR UPDATE
+                FROM events WHERE event_id = ? FOR UPDATE
                 """;
-
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setInt(1, eventId);
-
             try (ResultSet result = statement.executeQuery()) {
-                if (!result.next()) {
-                    throw new IllegalArgumentException("Event not found: " + eventId);
-                }
+                if (!result.next()) throw new IllegalArgumentException("Event not found: " + eventId);
                 if (!"UPCOMING".equals(result.getString("status"))) {
                     throw new IllegalStateException("This event is closed for registration.");
                 }
-                if (result.getBigDecimal("ticket_price").signum() != 0) {
-                    throw new IllegalStateException("Paid registration is not available yet.");
-                }
-                return new RegistrationTerms(
-                        result.getInt("capacity"),
-                        result.getBigDecimal("ticket_price")
-                );
+                return new RegistrationTerms(result.getInt("capacity"), result.getBigDecimal("ticket_price"));
             }
         }
     }
 
-    private int countReservedSeats(Connection connection, int eventId)
-            throws SQLException {
+    private int countReservedSeats(Connection connection, int eventId) throws SQLException {
         String sql = """
-                SELECT COUNT(*)
-                FROM event_registrations
-                WHERE event_id = ?
-                  AND registration_status <> 'CANCELLED'
+                SELECT COUNT(*) FROM event_registrations
+                WHERE event_id = ? AND registration_status <> 'CANCELLED'
                 """;
-
         try (PreparedStatement statement = connection.prepareStatement(sql)) {
             statement.setInt(1, eventId);
-
             try (ResultSet result = statement.executeQuery()) {
                 result.next();
                 return result.getInt(1);
             }
         }
     }
-    public void cancelRegistration(int userId, int registrationId)
-            throws SQLException {
-        Connection connection = DatabaseConnection.getInstance().getConnection();
 
-        if (!registrationRepository.cancel(connection, registrationId, userId)) {
-            throw new IllegalStateException(
-                    "No active registration was found for this user.");
+    public void cancelRegistration(int userId, int registrationId) throws SQLException {
+        try (Connection connection = DatabaseConnection.getInstance().openConnection()) {
+            if (!registrationRepository.cancel(connection, registrationId, userId)) {
+                throw new IllegalStateException("No active registration was found for this user.");
+            }
+        }
+    }
+
+    private void rollback(Connection connection, Exception original) {
+        try {
+            connection.rollback();
+        } catch (SQLException rollbackException) {
+            original.addSuppressed(rollbackException);
         }
     }
 }

@@ -9,18 +9,21 @@ public final class ParticipateCertificate extends Certificate {
         this.taskDescription = taskDescription;
     }
 
-    @Override
     public String getTitle() {
         return "Certificate of Participation";
     }
 
     @Override
-    public String generate() {
-        return buildDocument();
+    protected String buildTitle() {
+        return getTitle();
     }
 
     @Override
-    protected String getMessage() {
+    protected String buildBody() {
+        return getMessage();
+    }
+
+    private String getMessage() {
         return "for contributing to " + taskDescription + " and supporting the community.";
     }
 }

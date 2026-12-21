@@ -11,18 +11,21 @@ public final class HoursMilestoneCertificate extends Certificate {
         this.milestone = milestone;
     }
 
-    @Override
     public String getTitle() {
         return "Service Hours Milestone";
     }
 
     @Override
-    public String generate() {
-        return buildDocument();
+    protected String buildTitle() {
+        return getTitle();
     }
 
     @Override
-    protected String getMessage() {
+    protected String buildBody() {
+        return getMessage();
+    }
+
+    private String getMessage() {
         return "for completing " + totalHours + " approved service hours and reaching "
                 + milestone + ".";
     }

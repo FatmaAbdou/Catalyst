@@ -15,10 +15,20 @@ public abstract class Certificate {
         this.volunteerName = volunteerName;
     }
 
-    public abstract String generate();
+    public final Document generate() {
+        return render(buildTitle(), buildBody(), buildFooter());
+    }
 
-    protected final String buildDocument() {
-        return """
+    protected abstract String buildTitle();
+
+    protected abstract String buildBody();
+
+    protected String buildFooter() {
+        return "Certificate #" + id + " · Issued " + issueDate;
+    }
+
+    protected Document render(String title, String body, String footer) {
+        String content = """
                 <!doctype html>
                 <html><head><meta charset="utf-8">
                 <title>Certificate</title>
@@ -34,21 +44,17 @@ public abstract class Certificate {
                 <h2>%s</h2>
                 <p>This certificate recognizes %s</p>
                 <p>%s</p>
-                <footer>Certificate #%d · Issued %s</footer>
+                <footer>%s</footer>
                 </main></body></html>
                 """.formatted(
-                escape(getTitle()),
+                escape(title),
                 escape(volunteerName),
-                escape(getMessage()),
-                id,
-                issueDate);
+                escape(body),
+                escape(footer));
+        return new Document(content);
     }
 
-    public abstract String getTitle();
-
-    protected abstract String getMessage();
-
-    private String escape(String text) {
+    protected final String escape(String text) {
         return text.replace("&", "&amp;").replace("<", "&lt;")
                 .replace(">", "&gt;").replace("\"", "&quot;")
                 .replace("'", "&#39;");

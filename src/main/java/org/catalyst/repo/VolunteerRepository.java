@@ -3,6 +3,7 @@ package org.catalyst.repo;
 import org.catalyst.model.AvailabilitySlot;
 import org.catalyst.model.AssignmentNotification;
 import org.catalyst.model.ServiceHour;
+import org.catalyst.model.SavedCertificate;
 import org.catalyst.model.Skill;
 import org.catalyst.model.volunteer.Volunteer;
 import org.catalyst.model.volunteer.VolunteerAssignment;
@@ -407,7 +408,7 @@ public final class VolunteerRepository {
     public void unassign(int assignmentId) throws SQLException {
         String sql = """
                 UPDATE volunteer_assignments
-                SET status = 'UNASSIGNED'
+                SET status = 'CANCELLED'
                 WHERE assignment_id = ? AND status = 'ASSIGNED'
                 """;
         try (PreparedStatement statement =
@@ -415,6 +416,48 @@ public final class VolunteerRepository {
             statement.setInt(1, assignmentId);
             if (statement.executeUpdate() != 1) {
                 throw new IllegalArgumentException("That assignment is no longer active.");
+            }
+        }
+    }
+
+    public VolunteerAssignment getAssignmentById(int assignmentId) throws SQLException {
+        String sql = """
+                SELECT a.assignment_id, a.task_id, vp.user_id, u.name,
+                       a.assigned_at, t.description, t.starts_at, t.ends_at, a.status
+                FROM volunteer_assignments a
+                JOIN volunteer_profiles vp ON vp.volunteer_id = a.volunteer_id
+                JOIN users u ON u.user_id = vp.user_id
+                JOIN volunteer_tasks t ON t.task_id = a.task_id
+                WHERE a.assignment_id = ?
+                """;
+        Connection connection = DatabaseConnection.getInstance().getConnection();
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setInt(1, assignmentId);
+            try (ResultSet result = statement.executeQuery()) {
+                if (!result.next()) {
+                    throw new IllegalArgumentException("The selected assignment no longer exists.");
+                }
+                VolunteerAssignment assignment = readAssignment(result);
+                loadServiceHours(connection, List.of(assignment));
+                return assignment;
+            }
+        }
+    }
+
+    public void updateAssignmentStatus(VolunteerAssignment assignment) throws SQLException {
+        if (assignment == null) {
+            throw new IllegalArgumentException("Select an assignment.");
+        }
+        try (PreparedStatement statement = DatabaseConnection.getInstance().getConnection()
+                .prepareStatement("""
+                        UPDATE volunteer_assignments
+                        SET status = ?
+                        WHERE assignment_id = ?
+                        """)) {
+            statement.setString(1, assignment.getStatus());
+            statement.setInt(2, assignment.id());
+            if (statement.executeUpdate() != 1) {
+                throw new IllegalArgumentException("The selected assignment no longer exists.");
             }
         }
     }
@@ -903,6 +946,54 @@ public final class VolunteerRepository {
                 return result.getInt(1);
             }
         }
+    }
+
+    public void saveCertificate(
+            int userId, String type, String title, Integer taskId, String content)
+            throws SQLException {
+        String sql = """
+                INSERT INTO volunteer_certificates
+                    (user_id, certificate_type, title, task_id, content)
+                VALUES (?, ?, ?, ?, ?)
+                """;
+        try (PreparedStatement statement =
+                     DatabaseConnection.getInstance().getConnection().prepareStatement(sql)) {
+            statement.setInt(1, userId);
+            statement.setString(2, type);
+            statement.setString(3, title);
+            if (taskId == null) {
+                statement.setNull(4, Types.INTEGER);
+            } else {
+                statement.setInt(4, taskId);
+            }
+            statement.setString(5, content);
+            statement.executeUpdate();
+        }
+    }
+
+    public List<SavedCertificate> getCertificates(int userId) throws SQLException {
+        String sql = """
+                SELECT certificate_id, certificate_type, title, content, issued_at
+                FROM volunteer_certificates
+                WHERE user_id = ?
+                ORDER BY issued_at DESC, certificate_id DESC
+                """;
+        List<SavedCertificate> certificates = new ArrayList<>();
+        try (PreparedStatement statement =
+                     DatabaseConnection.getInstance().getConnection().prepareStatement(sql)) {
+            statement.setInt(1, userId);
+            try (ResultSet result = statement.executeQuery()) {
+                while (result.next()) {
+                    certificates.add(new SavedCertificate(
+                            result.getInt("certificate_id"),
+                            result.getString("certificate_type"),
+                            result.getString("title"),
+                            result.getString("content"),
+                            result.getTimestamp("issued_at").toLocalDateTime()));
+                }
+            }
+        }
+        return certificates;
     }
 
     private List<Skill> getTaskSkills(Connection connection, int taskId) throws SQLException {

@@ -9,18 +9,21 @@ public final class AppreciationCertificate extends Certificate {
         this.message = message;
     }
 
-    @Override
     public String getTitle() {
         return "Certificate of Appreciation";
     }
 
     @Override
-    public String generate() {
-        return buildDocument();
+    protected String buildTitle() {
+        return getTitle();
     }
 
     @Override
-    protected String getMessage() {
+    protected String buildBody() {
+        return getMessage();
+    }
+
+    private String getMessage() {
         return message;
     }
 }

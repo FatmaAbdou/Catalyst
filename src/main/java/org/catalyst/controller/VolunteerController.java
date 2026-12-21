@@ -20,18 +20,21 @@ import javafx.scene.control.TableColumn;
 import javafx.scene.control.TableRow;
 import javafx.scene.control.TableView;
 import javafx.scene.control.Tooltip;
+import javafx.scene.web.WebView;
 import javafx.beans.property.ReadOnlyStringWrapper;
 import javafx.stage.FileChooser;
 import javafx.util.StringConverter;
 import org.catalyst.model.AvailabilitySlot;
 import org.catalyst.model.AssignmentNotification;
 import org.catalyst.model.Certificate;
+import org.catalyst.model.SavedCertificate;
 import org.catalyst.model.ServiceHour;
 import org.catalyst.model.Skill;
 import org.catalyst.model.volunteer.Volunteer;
 import org.catalyst.model.volunteer.VolunteerAssignment;
 import org.catalyst.model.volunteer.VolunteerTask;
 import org.catalyst.service.VolunteerService;
+import org.catalyst.view.CertificateDocumentAdapter;
 import org.catalyst.view.SceneManager;
 
 import java.io.File;
@@ -74,6 +77,9 @@ public final class VolunteerController {
     @FXML private Label notificationCountLabel;
     @FXML private Label notificationDetailsLabel;
     @FXML private Button downloadCertificateButton;
+    @FXML private ListView<SavedCertificate> savedCertificatesList;
+    @FXML private WebView savedCertificatePreview;
+    private CertificateDocumentAdapter savedCertificatePreviewAdapter;
     @FXML private MenuButton skillsMenuButton;
     @FXML private ListView<Skill> selectedSkillsList;
     @FXML private ComboBox<String> skillLevelBox;
@@ -137,6 +143,18 @@ public final class VolunteerController {
         endTimeBox.getItems().setAll(getTimes());
         channelBox.getItems().setAll("EMAIL", "SMS");
         certificateTypeBox.getItems().setAll("Participation", "Hours milestone");
+        savedCertificatePreviewAdapter = new CertificateDocumentAdapter(savedCertificatePreview);
+        savedCertificatesList.setCellFactory(list -> new ListCell<>() {
+            @Override
+            protected void updateItem(SavedCertificate certificate, boolean empty) {
+                super.updateItem(certificate, empty);
+                setText(empty || certificate == null
+                        ? null
+                        : certificate.title() + " · " + certificate.issuedAt().toLocalDate());
+            }
+        });
+        savedCertificatesList.getSelectionModel().selectedItemProperty().addListener(
+                (observable, oldCertificate, certificate) -> viewSavedCertificate(certificate));
         configureScheduleTable();
         notificationsList.setCellFactory(list -> createNotificationCell());
         assignmentsList.getSelectionModel().selectedItemProperty().addListener(
@@ -451,7 +469,7 @@ public final class VolunteerController {
                                             "EEEE, MMM d, yyyy · h:mm a"))
                                     + " – " + assignment.endsAt().format(
                                             DateTimeFormatter.ofPattern("h:mm a"))
-                                    + "\nStatus: " + assignment.status());
+                                    + "\nStatus: " + assignment.getStatus());
                     setTooltip(tooltip);
                 }
             }
@@ -489,6 +507,62 @@ public final class VolunteerController {
             certificateTasksList.getSelectionModel().selectFirst();
         }
         updateCertificateInfo(certificateTasksList.getSelectionModel().getSelectedItem());
+        savedCertificatesList.getItems().setAll(volunteerService.getCertificates(volunteer));
+        savedCertificatesList.setPlaceholder(new Label("No saved certificates yet."));
+    }
+
+    private void viewSavedCertificate(SavedCertificate certificate) {
+        if (certificate == null) {
+            savedCertificatePreviewAdapter.preview(null);
+            return;
+        }
+        savedCertificatePreviewAdapter.preview(
+                new org.catalyst.model.Document(certificate.content()));
+    }
+
+    @FXML
+    private void viewSavedCertificate() {
+        viewSavedCertificate(savedCertificatesList.getSelectionModel().getSelectedItem());
+    }
+
+    @FXML
+    private void downloadSavedCertificate() {
+        SavedCertificate certificate =
+                savedCertificatesList.getSelectionModel().getSelectedItem();
+        if (certificate == null) {
+            showMessage("Select a saved certificate.");
+            return;
+        }
+        downloadCertificateContent(certificate.title(), certificate.content());
+    }
+
+    private void downloadCertificateContent(String title, String content) {
+        FileChooser chooser = new FileChooser();
+        chooser.setTitle("Download volunteer certificate");
+        chooser.getExtensionFilters().add(
+                new FileChooser.ExtensionFilter("HTML documents", "*.html"));
+        chooser.setInitialFileName(sanitizeFileName(title) + ".html");
+        File file = chooser.showSaveDialog(sceneManager.getStage());
+        if (file == null) {
+            return;
+        }
+        Path output = file.toPath();
+        if (!file.getName().toLowerCase(Locale.ROOT).endsWith(".html")) {
+            output = Path.of(output + ".html");
+        }
+        try {
+            Files.writeString(output, content, StandardCharsets.UTF_8);
+            showMessage("Certificate downloaded.");
+        } catch (IOException exception) {
+            LOGGER.log(Level.SEVERE, "Could not download the certificate.", exception);
+            showMessage("The certificate could not be downloaded. Please try again.");
+        }
+    }
+
+    private String sanitizeFileName(String title) {
+        String clean = title == null ? "Catalyst-Certificate"
+                : title.replaceAll("[^a-zA-Z0-9-_ ]", "").trim().replace(' ', '-');
+        return clean.isBlank() ? "Catalyst-Certificate" : clean;
     }
 
     private void updateCertificateInfo(VolunteerTask task) {
@@ -519,6 +593,29 @@ public final class VolunteerController {
     }
 
     @FXML
+    private void saveCertificate() {
+        if (!(sceneManager.getCurrentUser() instanceof Volunteer volunteer)) {
+            goHome();
+            return;
+        }
+        String type = certificateTypeBox.getValue();
+        VolunteerTask task = "Participation".equals(type)
+                ? certificateTasksList.getSelectionModel().getSelectedItem() : null;
+        try {
+            Certificate certificate = volunteerService.createCertificate(
+                    type, volunteer, task, "");
+            volunteerService.saveCertificate(certificate, volunteer, type, task);
+            loadCertificates(volunteer);
+            showMessage("Certificate saved.");
+        } catch (IllegalArgumentException exception) {
+            showMessage(exception.getMessage());
+        } catch (SQLException exception) {
+            LOGGER.log(Level.SEVERE, "Could not save the volunteer certificate.", exception);
+            showMessage("The certificate could not be saved.");
+        }
+    }
+
+    @FXML
     private void downloadCertificate() {
         if (!(sceneManager.getCurrentUser() instanceof Volunteer volunteer)) {
             goHome();
@@ -544,7 +641,7 @@ public final class VolunteerController {
                 output = Path.of(output + ".html");
             }
             Files.writeString(output, certificate.generate(), StandardCharsets.UTF_8);
-            showMessage("Certificate downloaded. Open the HTML file to print or share it.");
+            showMessage("Certificate downloaded.");
         } catch (IllegalArgumentException exception) {
             showMessage(exception.getMessage());
         } catch (SQLException | IOException exception) {

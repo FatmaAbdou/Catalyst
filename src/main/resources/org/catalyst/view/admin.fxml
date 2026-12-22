@@ -43,6 +43,9 @@
                             <fx:include source="donation-history.fxml"/>
                         </ScrollPane>
                     </Tab>
+                    <Tab text="Communications">
+                        <fx:include source="communication.fxml"/>
+                    </Tab>
                 </tabs>
             </TabPane>
         </VBox>

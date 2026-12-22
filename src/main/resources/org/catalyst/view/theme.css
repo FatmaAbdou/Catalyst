@@ -589,3 +589,42 @@
     -fx-background-color: #f8f9f5;
     -fx-background-radius: 10px;
 }
+
+/* Communications uses the same card, field, and tab language as the dashboards. */
+.communication-page {
+    -fx-background-color: transparent;
+}
+
+.communication-tabs > .tab-header-area > .tab-header-background {
+    -fx-background-color: transparent;
+}
+
+.communication-tabs .tab {
+    -fx-background-color: #edf1e9;
+    -fx-background-radius: 9px 9px 0 0;
+    -fx-padding: 8px 14px;
+}
+
+.communication-tabs .tab:selected {
+    -fx-background-color: #fffefa;
+}
+
+.communication-tabs .tab .tab-label {
+    -fx-text-fill: #52665a;
+    -fx-font-weight: bold;
+}
+
+.communication-tabs .tab:selected .tab-label {
+    -fx-text-fill: #214e3d;
+}
+
+.communication-tabs > .tab-content-area {
+    -fx-background-color: #fffefa;
+    -fx-background-radius: 0 10px 10px 10px;
+}
+
+.communication-history-entry {
+    -fx-text-fill: #435b4c;
+    -fx-padding: 10px 8px;
+    -fx-line-spacing: 3px;
+}

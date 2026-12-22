@@ -185,6 +185,9 @@
                             </SplitPane>
                         </content>
                     </Tab>
+                    <Tab text="Communications">
+                        <fx:include source="communication.fxml"/>
+                    </Tab>
                 </tabs>
             </TabPane>
             <Label fx:id="messageLabel" minHeight="22" wrapText="true" styleClass="message-label"/>

@@ -178,6 +178,9 @@
                         </content>
                     </Tab>
                <Tab text="Events"><content><fx:include source="event-registration.fxml"/></content></Tab>
+               <Tab text="Communications">
+                        <fx:include source="communication.fxml"/>
+                    </Tab>
                 </tabs>
             </TabPane>
             <Label fx:id="messageLabel" minHeight="22" styleClass="message-label" wrapText="true" />

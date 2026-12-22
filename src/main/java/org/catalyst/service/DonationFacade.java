@@ -46,6 +46,7 @@ public final class DonationFacade {
         Receipt receipt = donation.processDonation();
         repository.save(donation);
         receipt = decorate(receipt, donation, request);
+        storeReceipt(donation.getReference(), receipt);
         notifyDonor(donor, receipt);
         return receipt;
     }
@@ -78,6 +79,14 @@ public final class DonationFacade {
             notifier.send(donor, "Your donation receipt", receipt.PrintReceipt());
         } catch (RuntimeException exception) {
             LOGGER.log(Level.WARNING, "Could not send the receipt to the donor.", exception);
+        }
+    }
+
+    private void storeReceipt(String reference, Receipt receipt) {
+        try {
+            repository.saveReceipt(reference, receipt.PrintReceipt());
+        } catch (SQLException exception) {
+            LOGGER.log(Level.WARNING, "Could not store the receipt.", exception);
         }
     }
 }

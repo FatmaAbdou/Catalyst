@@ -30,15 +30,15 @@ public final class DonationRequest {
     }
 
     public static DonationRequest monetary(
-        String donorId, BigDecimal amount, PaymentMethod method, String paymentDetail, String taxId, boolean includeQrCode) {
+            String donorId, BigDecimal amount, PaymentMethod method, String paymentDetail, String taxId, boolean includeQrCode) {
         return new DonationRequest(
                 donorId, DonationType.MONETARY, amount, List.of(), null, method, taxId, includeQrCode, paymentDetail);
     }
 
     public static DonationRequest inKind(
-            String donorId, List<String> items, BigDecimal estimatedValue, String taxId, boolean includeQrCode, String paymentDetail) {
+            String donorId, List<String> items, BigDecimal estimatedValue, String taxId, boolean includeQrCode) {
         return new DonationRequest(
-                donorId, DonationType.IN_KIND, null, items, estimatedValue, null, taxId, includeQrCode, paymentDetail);
+                donorId, DonationType.IN_KIND, null, items, estimatedValue, null, taxId, includeQrCode, null);
     }
 
     public String donorId() { return donorId; }

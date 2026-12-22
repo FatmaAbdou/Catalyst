@@ -52,6 +52,7 @@ public final class DonationController {
     @FXML private TextArea receiptArea;
     @FXML private VBox paymentDetailSection;
     @FXML private TextField paymentDetailField;
+    @FXML private DonationHistoryController historyController;
 
 
     public DonationController(SceneManager sceneManager) {
@@ -104,6 +105,7 @@ public final class DonationController {
             receiptArea.setText(receipt.PrintReceipt());
             setMessage("Donation recorded.", false);
             clearForm();
+            historyController.load();
         } catch (IllegalArgumentException exception) {
             setMessage(exception.getMessage(), true);
         } catch (SQLException exception) {
@@ -137,7 +139,7 @@ public final class DonationController {
                 .filter(item -> !item.isEmpty())
                 .toList();
         return DonationRequest.inKind(
-                donorId, items, parseDecimal(estimatedValueField.getText(), "estimated value"), taxId, qrCode, paymentDetailField.getText());
+                donorId, items, parseDecimal(estimatedValueField.getText(), "estimated value"), taxId, qrCode);
     }
 
     private void updateSections() {

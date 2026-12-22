@@ -97,6 +97,10 @@ public final class SceneManager {
         return currentUser;
     }
 
+    public DonationRepository getDonationRepository() {
+        return donationRepository;
+    }
+
     public void setCurrentUser(User currentUser) {
         this.currentUser = currentUser;
         this.selectedBeneficiary = null;

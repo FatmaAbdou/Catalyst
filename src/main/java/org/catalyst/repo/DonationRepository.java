@@ -5,6 +5,11 @@ import org.catalyst.model.donation.InKindDonation;
 import org.catalyst.model.donation.MonetaryDonation;
 import org.catalyst.model.user.Donor;
 import org.catalyst.service.DonorLookup;
+import org.catalyst.model.donation.DonationRecord;
+import org.catalyst.model.donation.DonationType;
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
 
 import java.sql.Connection;
 import java.sql.PreparedStatement;
@@ -139,6 +144,65 @@ public final class DonationRepository implements DonorLookup {
             statement.setString(2, String.join(", ", donation.getItems()));
             statement.setInt(3, donation.getItems().size());
             statement.executeUpdate();
+        }
+    }
+
+    public void saveReceipt(String reference, String receipt) throws SQLException {
+        Connection connection = DatabaseConnection.getInstance().getConnection();
+        try (PreparedStatement statement = connection.prepareStatement(
+                "UPDATE donations SET receipt_text = ? WHERE donation_reference = ?")) {
+            statement.setString(1, receipt);
+            statement.setString(2, reference);
+            statement.executeUpdate();
+        }
+    }
+
+    /** Every donation, newest first. For donation officers. */
+    public List<DonationRecord> findAll() throws SQLException {
+        return find(null);
+    }
+
+    /** Only the donations made by this user. For donors. */
+    public List<DonationRecord> findByDonor(int userId) throws SQLException {
+        return find(userId);
+    }
+
+    private List<DonationRecord> find(Integer userId) throws SQLException {
+        String sql = """
+                SELECT n.donation_reference, n.donation_date, n.donation_type, n.receipt_text,
+                    d.donor_id, d.donor_name, d.organization, u.email,
+                    COALESCE(u.contact_info, d.contact_info) AS contact,
+                    m.amount, COALESCE(p.payment_method, m.payment_method) AS method,
+                    k.item_description
+                FROM donations n
+                JOIN donors d ON d.donor_id = n.donor_id
+                LEFT JOIN users u ON u.user_id = d.user_id
+                LEFT JOIN monetary_donations m ON m.donation_id = n.donation_id
+                LEFT JOIN payment_transactions p ON p.donation_id = n.donation_id
+                LEFT JOIN in_kind_donations k ON k.donation_id = n.donation_id
+                """
+                + (userId == null ? "" : "WHERE d.user_id = ?\n")
+                + "ORDER BY n.donation_date DESC, n.donation_id DESC";
+        Connection connection = DatabaseConnection.getInstance().getConnection();
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            if (userId != null) {
+                statement.setInt(1, userId);
+            }
+            try (ResultSet result = statement.executeQuery()) {
+                List<DonationRecord> records = new ArrayList<>();
+                while (result.next()) {
+                    records.add(new DonationRecord(
+                            result.getString("donation_reference"),
+                            result.getObject("donation_date", LocalDate.class),
+                            DonationType.valueOf(result.getString("donation_type")),
+                            result.getInt("donor_id"), result.getString("donor_name"),
+                            result.getString("email"), result.getString("contact"),
+                            result.getString("organization"), result.getBigDecimal("amount"),
+                            result.getString("method"), result.getString("item_description"),
+                            result.getString("receipt_text")));
+                }
+                return records;
+            }
         }
     }
 }

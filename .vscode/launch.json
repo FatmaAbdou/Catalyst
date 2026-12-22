@@ -3,6 +3,13 @@
     "configurations": [
         {
             "type": "java",
+            "name": "DatabaseMigrationRunner",
+            "request": "launch",
+            "mainClass": "org.catalyst.DatabaseMigrationRunner",
+            "projectName": "catalyst"
+        },
+        {
+            "type": "java",
             "name": "Run JavaFX Application",
             "request": "launch",
             "mainClass": "org.catalyst.Main",

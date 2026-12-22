@@ -1,0 +1,27 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.*?>
+<?import javafx.scene.layout.*?>
+<VBox xmlns:fx="http://javafx.com/fxml/1" fx:controller="org.catalyst.controller.DonationHistoryController"
+      spacing="12" styleClass="form-card">
+    <padding><Insets top="20" right="24" bottom="20" left="24"/></padding>
+    <HBox spacing="12" alignment="CENTER_LEFT">
+        <TextField fx:id="searchField" promptText="Search by donor name or email" styleClass="input-field" HBox.hgrow="ALWAYS"/>
+        <Button text="Refresh" onAction="#load" styleClass="secondary-button"/>
+    </HBox>
+    <TableView fx:id="table" prefHeight="230" minHeight="150" styleClass="schedule-table">
+        <placeholder><Label text="No donations yet."/></placeholder>
+        <columns>
+            <TableColumn fx:id="dateColumn" text="Date" prefWidth="110"/>
+            <TableColumn fx:id="referenceColumn" text="Reference" prefWidth="130"/>
+            <TableColumn fx:id="donorColumn" text="Donor" prefWidth="170"/>
+            <TableColumn fx:id="typeColumn" text="Type" prefWidth="110"/>
+            <TableColumn fx:id="detailsColumn" text="Amount / items" prefWidth="240"/>
+            <TableColumn fx:id="methodColumn" text="Method" prefWidth="100"/>
+        </columns>
+    </TableView>
+    <Label fx:id="statusLabel" styleClass="message-label"/>
+    <Label fx:id="donorLabel" wrapText="true" styleClass="body-copy"/>
+    <Label text="Receipt" styleClass="section-title"/>
+    <TextArea fx:id="receiptArea" editable="false" wrapText="true" prefRowCount="12" VBox.vgrow="ALWAYS" styleClass="receipt-area"/>
+</VBox>

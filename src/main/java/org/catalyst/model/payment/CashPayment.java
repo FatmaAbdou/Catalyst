@@ -12,6 +12,6 @@ public final class CashPayment implements PaymentStrategy {
 
     @Override
     public PaymentResult pay(BigDecimal amount, String detail) {
-        return new PaymentResult(PaymentStatus.CONFIRMED, null);
+        return PaymentResult.confirmed("CASH");
     }
 }

@@ -13,6 +13,7 @@ import org.catalyst.model.donation.DonationType;
 import org.catalyst.model.user.DonationOfficer;
 import org.catalyst.model.user.Donor;
 import org.catalyst.model.user.User;
+import org.catalyst.model.user.UserType;
 import org.catalyst.repo.DonationRepository;
 import org.catalyst.view.SceneManager;
 
@@ -23,7 +24,7 @@ import java.util.Locale;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
-/** Officers see all donations and donor details; donors see only their own donations. */
+/** Officers and admins see all donations and donor details; donors see only their own. */
 public final class DonationHistoryController {
     private static final Logger LOGGER = Logger.getLogger(DonationHistoryController.class.getName());
 
@@ -57,7 +58,7 @@ public final class DonationHistoryController {
         detailsColumn.setCellValueFactory(row -> new ReadOnlyObjectWrapper<>(row.getValue().details()));
         methodColumn.setCellValueFactory(row -> new ReadOnlyObjectWrapper<>(row.getValue().method()));
 
-        boolean officer = user instanceof DonationOfficer;
+        boolean officer = seesAll();
         donorColumn.setVisible(officer);
         searchField.setVisible(officer);
         searchField.setManaged(officer);
@@ -73,7 +74,7 @@ public final class DonationHistoryController {
     @FXML
     public void load() {
         try {
-            if (user instanceof DonationOfficer) {
+            if (seesAll()) {
                 records = repository.findAll();
             } else if (user instanceof Donor) {
                 records = repository.findByDonor(user.getId());
@@ -83,6 +84,11 @@ public final class DonationHistoryController {
             LOGGER.log(Level.SEVERE, "Could not load donations.", exception);
             statusLabel.setText("Donations could not be loaded. Please try again.");
         }
+    }
+
+    /** Officers and administrators see every donation. */
+    private boolean seesAll() {
+        return user instanceof DonationOfficer || user.getUserType() == UserType.ADMINISTRATOR;
     }
 
     private void filter() {

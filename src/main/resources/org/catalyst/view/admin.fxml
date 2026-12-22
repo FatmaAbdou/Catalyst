@@ -7,6 +7,7 @@
 <?import javafx.scene.layout.BorderPane?>
 <?import javafx.scene.layout.HBox?>
 <?import javafx.scene.layout.VBox?>
+<?import javafx.scene.control.ScrollPane?>
 <BorderPane xmlns:fx="http://javafx.com/fxml/1" fx:controller="org.catalyst.controller.AdminController"
             styleClass="page">
     <top>
@@ -36,6 +37,11 @@
                     </Tab>
                     <Tab fx:id="campaignsTab" text="Campaigns">
                         <fx:include fx:id="campaigns" source="admin-campaigns.fxml"/>
+                    </Tab>
+                    <Tab text="Donation History">
+                        <ScrollPane fitToWidth="true" hbarPolicy="NEVER" styleClass="form-scroll">
+                            <fx:include source="donation-history.fxml"/>
+                        </ScrollPane>
                     </Tab>
                 </tabs>
             </TabPane>

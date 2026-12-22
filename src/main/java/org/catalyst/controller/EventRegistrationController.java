@@ -9,7 +9,6 @@ import org.catalyst.model.Event.AvailableEvent;
 import org.catalyst.model.Event.EventRegistrationSummary;
 import org.catalyst.model.payment.PaymentMethod;
 import org.catalyst.model.payment.PaymentStrategy;
-import org.catalyst.model.payment.PaymentStrategyFactory;
 import org.catalyst.model.user.User;
 import org.catalyst.service.EventRegistrationService;
 import org.catalyst.view.SceneManager;
@@ -87,7 +86,7 @@ public final class EventRegistrationController {
         paymentMethodBox.getItems().setAll(PaymentMethod.CARD, PaymentMethod.INSTAPAY);
         paymentMethodBox.valueProperty().addListener((observable, before, after) -> {
             paymentDetailField.clear();
-            paymentDetailLabel.setText(after == PaymentMethod.INSTAPAY ? "Test phone number" : "Test card number");
+            paymentDetailLabel.setText(after == PaymentMethod.INSTAPAY ? "Test InstaPay handle" : "Test card number");
         });
         paymentMethodBox.setValue(PaymentMethod.CARD);
         eventsTable.getSelectionModel().selectedItemProperty().addListener((observable, before, after) -> updateSelection());
@@ -117,22 +116,24 @@ public final class EventRegistrationController {
         requireSession();
         AvailableEvent event = eventsTable.getSelectionModel().getSelectedItem();
         if (event == null || busy) return;
-        PaymentStrategy strategy;
-        try {
-            strategy = event.ticketPrice().signum() == 0 ? null
-                    : PaymentStrategyFactory.create(paymentMethodBox.getValue(), paymentDetailField.getText().trim());
-        } catch (IllegalArgumentException exception) {
-            message(exception.getMessage(), true);
-            return;
-        } finally {
-            paymentDetailField.clear();
+        PaymentStrategy strategy = event.ticketPrice().signum() == 0 ? null
+                : sceneManager.getPaymentStrategies().get(paymentMethodBox.getValue());
+        String paymentDetail = paymentDetailField.getText().trim();
+        paymentDetailField.clear();
+        if (strategy != null) {
+            try {
+                strategy.validate(paymentDetail);
+            } catch (IllegalArgumentException exception) {
+                message(exception.getMessage(), true);
+                return;
+            }
         }
         Alert confirmation = new Alert(Alert.AlertType.CONFIRMATION,
                 "Register for " + event.name() + "?\nAmount: " + event.ticketPrice().toPlainString()
                         + (strategy == null ? " (free)" : "\nPayment will be simulated."), ButtonType.OK, ButtonType.CANCEL);
         confirmation.initOwner(sceneManager.getStage());
         if (confirmation.showAndWait().orElse(ButtonType.CANCEL) != ButtonType.OK) return;
-        runAsync(() -> service.register(actor, event.eventId(), strategy, event.ticketPrice()), registrationId -> {
+        runAsync(() -> service.register(actor, event.eventId(), strategy, paymentDetail, event.ticketPrice()), registrationId -> {
             loadData("Registration " + registrationId + " saved. Check its status in My registrations.");
         });
     }

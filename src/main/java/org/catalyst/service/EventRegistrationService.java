@@ -1,10 +1,13 @@
 package org.catalyst.service;
 
+import org.catalyst.model.Event.AvailableEvent;
 import org.catalyst.model.Event.EventNotice;
-
+import org.catalyst.model.Event.EventRegistrationSummary;
 import org.catalyst.model.payment.PaymentMethod;
 import org.catalyst.model.payment.PaymentResult;
 import org.catalyst.model.payment.PaymentStrategy;
+import org.catalyst.model.user.User;
+import org.catalyst.model.user.UserType;
 import org.catalyst.repo.DatabaseConnection;
 import org.catalyst.repo.EventRegistrationRepository;
 
@@ -13,12 +16,8 @@ import java.sql.Connection;
 import java.sql.PreparedStatement;
 import java.sql.ResultSet;
 import java.sql.SQLException;
-import java.util.UUID;
 import java.util.List;
-import org.catalyst.model.user.User;
-import org.catalyst.model.user.UserType;
-import org.catalyst.model.Event.AvailableEvent;
-import org.catalyst.model.Event.EventRegistrationSummary;
+import java.util.UUID;
 
 public final class EventRegistrationService {
     private final EventRegistrationRepository registrationRepository;
@@ -32,16 +31,17 @@ public final class EventRegistrationService {
 
     // Preserve the existing entry point for free events.
     public int register(int userId, int eventId) throws SQLException {
-        return register(userId, eventId, null);
+        return register(userId, eventId, null, null, null);
     }
 
-    public int register(int userId, int eventId, PaymentStrategy strategy) throws SQLException {
-        return register(userId, eventId, strategy, null);
-    }
-
-    private int register(int userId, int eventId, PaymentStrategy strategy, BigDecimal displayedPrice)
+    public int register(int userId, int eventId, PaymentStrategy strategy, String paymentDetail)
             throws SQLException {
-        Reservation reservation = reserve(userId, eventId, strategy, displayedPrice);
+        return register(userId, eventId, strategy, paymentDetail, null);
+    }
+
+    private int register(int userId, int eventId, PaymentStrategy strategy, String paymentDetail,
+                         BigDecimal displayedPrice) throws SQLException {
+        Reservation reservation = reserve(userId, eventId, strategy, paymentDetail, displayedPrice);
         if (reservation.paymentId() == 0) {
             return reservation.registrationId();
         }
@@ -49,7 +49,7 @@ public final class EventRegistrationService {
         // Payment runs after committing the seat reservation and releasing the event lock.
         PaymentResult result;
         try {
-            result = strategy.pay(reservation.amount());
+            result = strategy.pay(reservation.amount(), paymentDetail);
             if (result == null || result.status() == null) {
                 throw new IllegalStateException("Payment returned no valid result.");
             }
@@ -75,7 +75,8 @@ public final class EventRegistrationService {
         return reservation.registrationId();
     }
 
-    private Reservation reserve(int userId, int eventId, PaymentStrategy strategy, BigDecimal displayedPrice) throws SQLException {
+    private Reservation reserve(int userId, int eventId, PaymentStrategy strategy, String paymentDetail,
+                                BigDecimal displayedPrice) throws SQLException {
         if (userId <= 0 || eventId <= 0) {
             throw new IllegalArgumentException("Choose a saved user and event.");
         }
@@ -90,6 +91,9 @@ public final class EventRegistrationService {
                 if (paid && (strategy == null || (strategy.getMethod() != PaymentMethod.CARD
                         && strategy.getMethod() != PaymentMethod.INSTAPAY))) {
                     throw new IllegalArgumentException("Choose Card or InstaPay for a paid event.");
+                }
+                if (paid) {
+                    strategy.validate(paymentDetail); // before a seat or payment row is created
                 }
                 if (registrationRepository.hasActiveRegistration(connection, eventId, userId)) {
                     throw new IllegalStateException("This user is already registered for the event.");
@@ -183,6 +187,7 @@ public final class EventRegistrationService {
             original.addSuppressed(rollbackException);
         }
     }
+
     public boolean canRegister(User actor) {
         return actor != null && actor.getId() > 0
                 && (actor.getUserType() == UserType.DONOR
@@ -195,27 +200,24 @@ public final class EventRegistrationService {
         }
     }
 
-    public List<AvailableEvent> listAvailableEvents(
-            User actor) throws SQLException {
+    public List<AvailableEvent> listAvailableEvents(User actor) throws SQLException {
         requireParticipant(actor);
         return registrationRepository.findAvailableEvents();
     }
 
-    public List<EventRegistrationSummary> listMyRegistrations(
-            User actor) throws SQLException {
+    public List<EventRegistrationSummary> listMyRegistrations(User actor) throws SQLException {
         requireParticipant(actor);
         return registrationRepository.findForUser(actor.getId());
     }
 
-    public int register(User actor, int eventId,
-                        PaymentStrategy strategy, BigDecimal displayedPrice) throws SQLException {
+    public int register(User actor, int eventId, PaymentStrategy strategy, String paymentDetail,
+                        BigDecimal displayedPrice) throws SQLException {
         requireParticipant(actor);
         if (displayedPrice == null) throw new IllegalArgumentException("Refresh the event price.");
-        return register(actor.getId(), eventId, strategy, displayedPrice);
+        return register(actor.getId(), eventId, strategy, paymentDetail, displayedPrice);
     }
 
-    public void cancelRegistration(User actor, int registrationId)
-            throws SQLException {
+    public void cancelRegistration(User actor, int registrationId) throws SQLException {
         requireParticipant(actor);
         try (Connection connection = DatabaseConnection.getInstance().openConnection()) {
             connection.setAutoCommit(false);
@@ -238,5 +240,4 @@ public final class EventRegistrationService {
         requireParticipant(actor);
         registrationRepository.markEventNoticeRead(actor.getId(), noticeId);
     }
-
 }

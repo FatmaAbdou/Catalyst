@@ -4,30 +4,21 @@ import javafx.fxml.FXMLLoader;
 import javafx.scene.Parent;
 import javafx.scene.Scene;
 import javafx.stage.Stage;
-import org.catalyst.repo.EventRepository;
-import org.catalyst.repo.EventRegistrationRepository;
-import org.catalyst.service.EventService;
-
-
+import org.catalyst.model.beneficiary.Beneficiary;
+import org.catalyst.model.payment.*;
 import org.catalyst.model.user.User;
 import org.catalyst.model.user.UserType;
-import org.catalyst.model.volunteer.Volunteer;
-import org.catalyst.model.beneficiary.Beneficiary;
 import org.catalyst.repo.DonationRepository;
+import org.catalyst.repo.EventRegistrationRepository;
+import org.catalyst.repo.EventRepository;
+import org.catalyst.repo.MessageLog;
+import org.catalyst.repo.RecipientDirectory;
 import org.catalyst.repo.UserRepository;
 import org.catalyst.repo.VolunteerRepository;
-import org.catalyst.service.AdminOperations;
-import org.catalyst.service.AdminProtectionProxy;
-import org.catalyst.service.AssignmentService;
-import org.catalyst.service.AuthService;
-import org.catalyst.service.BeneficiaryService;
-import org.catalyst.service.DonationService;
-import org.catalyst.service.PasswordHasher;
-import org.catalyst.service.VolunteerService;
-import org.catalyst.service.VolunteerNotificationObserver;
 import org.catalyst.service.*;
 
 import java.io.IOException;
+import java.util.Map;
 import java.util.Objects;
 
 /** Loads the application's FXML views and shares the current login session. */
@@ -46,7 +37,19 @@ public final class SceneManager {
     private final VolunteerRepository volunteerRepository = new VolunteerRepository();
     private final VolunteerService volunteerService = new VolunteerService(volunteerRepository);
     private final AssignmentService assignmentService = new AssignmentService(volunteerRepository);
-    private final DonationService donationService = new DonationService(new DonationRepository());
+    private final DonationRepository donationRepository = new DonationRepository();
+    private final Map<PaymentMethod, PaymentStrategy> paymentStrategies = Map.of(
+            PaymentMethod.CASH, new CashPayment(),
+            PaymentMethod.CHECK, new CheckPayment(),
+            PaymentMethod.CARD, new CardAdapter(new CardPayment()),
+            PaymentMethod.INSTAPAY, new InstaPayAdapter(new InstaPayPayment("catalyst@instapay")));
+    private final DonationFacade donationFacade = new DonationFacade(
+            donationRepository,
+            paymentStrategies,
+            new CommunicationNotifierAdapter(
+                    new CommunicationService(new RecipientDirectory(), new MessageLog())),
+            "Catalyst",
+            donationRepository);
     private User currentUser;
     private Beneficiary selectedBeneficiary;
     private boolean beneficiaryFormReturnsToDetails;
@@ -67,8 +70,7 @@ public final class SceneManager {
     public boolean canManageBeneficiaries() {
         return currentUser != null
                 && currentUser.getId() > 0
-                && currentUser.getUserType()
-                        == UserType.BENEFICIARY_OFFICER;
+                && currentUser.getUserType() == UserType.BENEFICIARY_OFFICER;
     }
 
     public Stage getStage() {
@@ -83,8 +85,12 @@ public final class SceneManager {
         return assignmentService;
     }
 
-    public DonationService getDonationService() {
-        return donationService;
+    public DonationFacade getDonationFacade() {
+        return donationFacade;
+    }
+
+    public Map<PaymentMethod, PaymentStrategy> getPaymentStrategies() {
+        return paymentStrategies;
     }
 
     public User getCurrentUser() {
@@ -260,11 +266,10 @@ public final class SceneManager {
         if (!canManageEvents()) {
             throw new SecurityException("Sign in with an event organizer account.");
         }
-
         show("event-organizer.fxml");
-
     }
-    //just for testing
+
+    // just for testing
     public void previewEventOrganizer() throws IOException {
         show("event-organizer.fxml");
     }

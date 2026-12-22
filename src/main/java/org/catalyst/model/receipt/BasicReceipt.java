@@ -1,6 +1,6 @@
 package org.catalyst.model.receipt;
 
-import org.catalyst.model.donation.Donation;
+import org.catalyst.model.donation.DonationTemplate;
 import org.catalyst.model.user.Donor;
 
 import java.util.ArrayList;
@@ -9,9 +9,9 @@ import java.util.Objects;
 
 /** The plain receipt with the donor, date and donation details. Decorators wrap this one. */
 public final class BasicReceipt implements Receipt {
-    private final Donation donation;
+    private final DonationTemplate donation;
 
-    public BasicReceipt(Donation donation) {
+    public BasicReceipt(DonationTemplate donation) {
         this.donation = Objects.requireNonNull(donation, "A receipt needs a donation.");
     }
 

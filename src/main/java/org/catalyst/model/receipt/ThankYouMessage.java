@@ -1,14 +1,15 @@
 package org.catalyst.model.receipt;
 
-/** Adds a closing thank-you line. */
 public final class ThankYouMessage extends ReceiptDecorator {
+    private final String text;
 
-    public ThankYouMessage(Receipt receipt) {
+    public ThankYouMessage(Receipt receipt, String text) {
         super(receipt);
+        this.text = text;
     }
 
     @Override
     public String PrintReceipt() {
-        return super.PrintReceipt() + "\n\nThank you for your generosity. Your support makes a difference.";
+        return super.PrintReceipt() + "\n\n" + text;
     }
 }

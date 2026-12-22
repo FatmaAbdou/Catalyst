@@ -1,19 +1,18 @@
+// Branding.java
 package org.catalyst.model.receipt;
 
-/** Adds the organization header above the receipt. */
 public final class Branding extends ReceiptDecorator {
-    private static final String HEADER = """
-            ==============================
-             CATALYST - COMMUNITY CARE
-             Donation receipt
-            ==============================""";
+    private final String logo;
+    private final String organizationName;
 
-    public Branding(Receipt receipt) {
+    public Branding(Receipt receipt, String logo, String organizationName) {
         super(receipt);
+        this.logo = logo;
+        this.organizationName = organizationName;
     }
 
     @Override
     public String PrintReceipt() {
-        return HEADER + "\n" + super.PrintReceipt();
+        return logo + " " + organizationName + " - Donation receipt\n\n" + super.PrintReceipt();
     }
 }

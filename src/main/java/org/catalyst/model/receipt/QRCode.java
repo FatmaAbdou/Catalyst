@@ -1,17 +1,16 @@
+// QRCode.java
 package org.catalyst.model.receipt;
 
-/**
- * Adds the verification code of the receipt. This prints the text a QR code would carry;
- * drawing the actual picture needs a QR library such as ZXing, which is not a dependency yet.
- */
 public final class QRCode extends ReceiptDecorator {
+    private final String verificationUrl;
 
-    public QRCode(Receipt receipt) {
+    public QRCode(Receipt receipt, String verificationUrl) {
         super(receipt);
+        this.verificationUrl = verificationUrl;
     }
 
     @Override
     public String PrintReceipt() {
-        return super.PrintReceipt() + "\n\nVerification code (QR payload): catalyst://receipt/" + getReference();
+        return super.PrintReceipt() + "\n\nVerify (QR): " + verificationUrl;
     }
 }

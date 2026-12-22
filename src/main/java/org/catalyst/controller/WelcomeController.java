@@ -3,6 +3,8 @@ package org.catalyst.controller;
 import javafx.fxml.FXML;
 import javafx.scene.control.Button;
 import javafx.scene.control.Label;
+import org.catalyst.model.user.DonationOfficer;
+import org.catalyst.model.user.Donor;
 
 import org.catalyst.model.volunteer.Volunteer;
 import org.catalyst.view.SceneManager;
@@ -44,7 +46,7 @@ public final class WelcomeController {
         setShown(logOutButton, signedIn);
         setShown(beneficiariesButton, sceneManager.canManageBeneficiaries());
         setShown(volunteerButton, user instanceof Volunteer);
-        setShown(donateButton, sceneManager.getDonationService().canDonate(user));
+        setShown(donateButton, user instanceof Donor || user instanceof DonationOfficer);
         setShown(browseEventsButton, sceneManager.canBrowseEvents());
     }
 

@@ -3,31 +3,37 @@ package org.catalyst.controller;
 import javafx.fxml.FXML;
 import javafx.scene.Node;
 import javafx.scene.control.Button;
+import javafx.scene.control.CheckBox;
 import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
 import javafx.scene.layout.VBox;
-import org.catalyst.model.donation.Donation;
+import org.catalyst.model.donation.DonationRequest;
+import org.catalyst.model.donation.DonationTemplate;
 import org.catalyst.model.donation.DonationType;
 import org.catalyst.model.payment.PaymentMethod;
 import org.catalyst.model.receipt.Receipt;
+import org.catalyst.model.user.DonationOfficer;
+import org.catalyst.model.user.Donor;
 import org.catalyst.model.user.User;
-import org.catalyst.service.DonationService;
+import org.catalyst.service.DonationFacade;
 import org.catalyst.view.SceneManager;
 
 import java.io.IOException;
 import java.math.BigDecimal;
 import java.sql.SQLException;
+import java.util.Arrays;
+import java.util.List;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
-/** Reads the donation form, passes it to {@link DonationService}, and shows the receipt. */
+/** Reads the donation form, passes it to {@link DonationFacade}, and shows the receipt. */
 public final class DonationController {
     private static final Logger LOGGER = Logger.getLogger(DonationController.class.getName());
 
     private final SceneManager sceneManager;
-    private final DonationService donationService;
+    private final DonationFacade donationFacade;
     private final User user;
 
     @FXML private VBox donorEmailSection;
@@ -36,20 +42,21 @@ public final class DonationController {
     @FXML private VBox monetarySection;
     @FXML private TextField amountField;
     @FXML private ComboBox<PaymentMethod> methodBox;
-    @FXML private VBox paymentDetailSection;
-    @FXML private TextField paymentDetailField;
     @FXML private VBox inKindSection;
     @FXML private TextField itemField;
-    @FXML private TextField quantityField;
-    @FXML private TextField unitField;
-    @FXML private TextField conditionField;
+    @FXML private TextField estimatedValueField;
+    @FXML private TextField taxIdField;
+    @FXML private CheckBox qrCodeBox;
     @FXML private Label messageLabel;
     @FXML private Button submitButton;
     @FXML private TextArea receiptArea;
+    @FXML private VBox paymentDetailSection;
+    @FXML private TextField paymentDetailField;
+
 
     public DonationController(SceneManager sceneManager) {
         this.sceneManager = sceneManager;
-        this.donationService = sceneManager.getDonationService();
+        this.donationFacade = sceneManager.getDonationFacade();
         this.user = sceneManager.getCurrentUser();
     }
 
@@ -57,9 +64,10 @@ public final class DonationController {
     private void initialize() {
         receiptArea.visibleProperty().bind(receiptArea.textProperty().isNotEmpty());
         receiptArea.managedProperty().bind(receiptArea.visibleProperty());
-        amountField.setPromptText("Amount (" + Donation.CURRENCY + ")");
+        amountField.setPromptText("Amount (" + DonationTemplate.CURRENCY + ")");
 
-        if (!donationService.canDonate(user)) {
+        boolean officer = user instanceof DonationOfficer;
+        if (!officer && !(user instanceof Donor)) {
             setShown(donorEmailSection, false);
             setShown(monetarySection, false);
             setShown(inKindSection, false);
@@ -69,11 +77,14 @@ public final class DonationController {
             return;
         }
 
-        setShown(donorEmailSection, donationService.canRecordForOthers(user));
-        typeBox.getItems().setAll(donationService.availableTypes(user));
-        typeBox.setValue(typeBox.getItems().get(0));
-        setShown(typeBox, typeBox.getItems().size() > 1);
-        methodBox.getItems().setAll(donationService.availableMethods(user));
+        // Donors give money by card or InstaPay; officers can record everything.
+        setShown(donorEmailSection, officer);
+        typeBox.getItems().setAll(officer ? List.of(DonationType.values()) : List.of(DonationType.MONETARY));
+        typeBox.setValue(DonationType.MONETARY);
+        setShown(typeBox, officer);
+        methodBox.getItems().setAll(Arrays.stream(PaymentMethod.values())
+                .filter(method -> officer || !method.isStaffOnly())
+                .toList());
         methodBox.setValue(methodBox.getItems().get(0));
 
         typeBox.valueProperty().addListener((observable, oldValue, newValue) -> updateSections());
@@ -89,9 +100,9 @@ public final class DonationController {
         setMessage("", false);
         receiptArea.clear();
         try {
-            Receipt receipt = typeBox.getValue() == DonationType.MONETARY ? donateMoney() : donateItems();
+            Receipt receipt = donationFacade.donate(buildRequest());
             receiptArea.setText(receipt.PrintReceipt());
-            setMessage("Donation recorded. Reference " + receipt.getReference() + ".", false);
+            setMessage("Donation recorded.", false);
             clearForm();
         } catch (IllegalArgumentException exception) {
             setMessage(exception.getMessage(), true);
@@ -111,46 +122,39 @@ public final class DonationController {
         }
     }
 
-    private Receipt donateMoney() throws SQLException {
-        BigDecimal amount = parseDecimal(amountField.getText(), "amount");
-        if (amount == null) {
-            throw new IllegalArgumentException("Enter the amount.");
-        }
-        return donationService.donateMoney(
-                user,
-                donorEmailField.getText(),
-                amount,
-                methodBox.getValue(),
-                paymentDetailField.getText());
-    }
+    private DonationRequest buildRequest() {
+        String donorId = user instanceof Donor ? user.getEmail() : donorEmailField.getText().trim();
+        String taxId = taxIdField.getText();
+        boolean qrCode = qrCodeBox.isSelected();
+        if (typeBox.getValue() == DonationType.MONETARY) {
+            return DonationRequest.monetary(
+        donorId, parseDecimal(amountField.getText(), "amount"), methodBox.getValue(),
+        paymentDetailField.getText(), taxId, qrCode);
 
-    private Receipt donateItems() throws SQLException {
-        return donationService.donateItems(
-                user,
-                donorEmailField.getText(),
-                itemField.getText(),
-                parseDecimal(quantityField.getText(), "quantity"),
-                unitField.getText(),
-                conditionField.getText());
+        }
+        List<String> items = Arrays.stream(itemField.getText().split(","))
+                .map(String::trim)
+                .filter(item -> !item.isEmpty())
+                .toList();
+        return DonationRequest.inKind(
+                donorId, items, parseDecimal(estimatedValueField.getText(), "estimated value"), taxId, qrCode, paymentDetailField.getText());
     }
 
     private void updateSections() {
         boolean money = typeBox.getValue() == DonationType.MONETARY;
-        PaymentMethod method = methodBox.getValue();
         setShown(monetarySection, money);
         setShown(inKindSection, !money);
-        setShown(paymentDetailSection, money && method != null && method != PaymentMethod.CASH);
-        if (method != null) {
-            paymentDetailField.setPromptText(switch (method) {
-                case CASH -> "";
-                case CHECK -> "Check number";
-                case CARD -> "Card number";
-                case INSTAPAY -> "InstaPay phone number";
-            });
-        }
+        PaymentMethod method = methodBox.getValue();
+        setShown(paymentDetailSection, money && method != PaymentMethod.CASH);
+        paymentDetailField.setPromptText(switch (method) {
+            case CASH -> "";
+            case CHECK -> "Check number";
+            case CARD -> "Card number";
+            case INSTAPAY -> "InstaPay handle";
+        });
     }
 
-    /** Returns {@code null} for a blank field so the model can report missing values in form order. */
+    /** Returns {@code null} for a blank field so the model can report missing values. */
     private BigDecimal parseDecimal(String text, String label) {
         String clean = text == null ? "" : text.trim().replace(",", "");
         if (clean.isEmpty()) {
@@ -166,11 +170,11 @@ public final class DonationController {
     private void clearForm() {
         donorEmailField.clear();
         amountField.clear();
-        paymentDetailField.clear();
         itemField.clear();
-        quantityField.clear();
-        unitField.clear();
-        conditionField.clear();
+        estimatedValueField.clear();
+        taxIdField.clear();
+        qrCodeBox.setSelected(false);
+        paymentDetailField.clear();
     }
 
     private void setMessage(String message, boolean error) {

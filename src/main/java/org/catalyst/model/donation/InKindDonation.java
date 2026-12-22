@@ -1,55 +1,34 @@
+// InKindDonation.java
 package org.catalyst.model.donation;
 
 import org.catalyst.model.user.Donor;
 
 import java.math.BigDecimal;
-import java.util.ArrayList;
 import java.util.List;
 
-/** A gift of goods, such as food, clothes or supplies. */
-public final class InKindDonation extends Donation {
-    /** Largest value that fits {@code NUMERIC(12, 3)}. */
-    private static final BigDecimal MAX_QUANTITY = new BigDecimal("999999999.999");
+public final class InKindDonation extends DonationTemplate {
+    private final List<String> items;
+    private final BigDecimal estimatedValue;
 
-    private final String itemDescription;
-    private final BigDecimal quantity;
-    private final String unit;
-    private final String condition;
-
-    public InKindDonation(
-            Donor donor, String itemDescription, BigDecimal quantity, String unit, String condition) {
+    public InKindDonation(Donor donor, List<String> items, BigDecimal estimatedValue) {
         super(donor);
-        String cleanDescription = itemDescription == null ? "" : itemDescription.trim();
-        String cleanUnit = unit == null ? "" : unit.trim();
-        String cleanCondition = condition == null ? "" : condition.trim();
-
-        if (cleanDescription.isEmpty() || cleanDescription.length() > 1000) {
-            throw new IllegalArgumentException("Describe the items in up to 1000 characters.");
-        }
-        if (quantity == null || quantity.signum() <= 0) {
-            throw new IllegalArgumentException("Enter a quantity greater than zero.");
-        }
-        if (quantity.stripTrailingZeros().scale() > 3) {
-            throw new IllegalArgumentException("Quantities can have at most three decimal places.");
-        }
-        if (quantity.compareTo(MAX_QUANTITY) > 0) {
-            throw new IllegalArgumentException("That quantity is too large to record.");
-        }
-        if (cleanUnit.isEmpty() || cleanUnit.length() > 50) {
-            throw new IllegalArgumentException("Enter a unit (for example boxes or kg), up to 50 characters.");
-        }
-        if (cleanCondition.length() > 100) {
-            throw new IllegalArgumentException("The condition must be 100 characters or fewer.");
-        }
-        this.itemDescription = cleanDescription;
-        this.quantity = quantity;
-        this.unit = cleanUnit;
-        this.condition = cleanCondition.isEmpty() ? null : cleanCondition;
+        this.items = items == null ? List.of() : List.copyOf(items);
+        this.estimatedValue = estimatedValue;
     }
 
-    /** Nothing to collect for goods; the donation is simply recorded. */
     @Override
-    protected void execute() {
+    protected void validate() {
+        if (items.isEmpty() || String.join(", ", items).length() > 1000) {
+            throw new IllegalArgumentException("List the items (up to 1000 characters).");
+        }
+        if (estimatedValue == null || estimatedValue.signum() <= 0) {
+            throw new IllegalArgumentException("Enter an estimated value greater than zero.");
+        }
+    }
+
+    /** Goods are not paid for; they are only recorded. */
+    @Override
+    protected void collectValue() {
     }
 
     @Override
@@ -58,30 +37,18 @@ public final class InKindDonation extends Donation {
     }
 
     @Override
+    public BigDecimal getValue() {
+        return estimatedValue;
+    }
+
+    @Override
     public List<String> describe() {
-        List<String> lines = new ArrayList<>();
-        lines.add("Items: " + itemDescription);
-        lines.add("Quantity: " + quantity.stripTrailingZeros().toPlainString() + " " + unit);
-        if (condition != null) {
-            lines.add("Condition: " + condition);
-        }
-        return lines;
+        return List.of(
+                "Items: " + String.join(", ", items),
+                "Estimated value: " + CURRENCY + " " + estimatedValue.toPlainString());
     }
 
-    public String getItemDescription() {
-        return itemDescription;
-    }
-
-    public BigDecimal getQuantity() {
-        return quantity;
-    }
-
-    public String getUnit() {
-        return unit;
-    }
-
-    /** The condition of the items, or {@code null} when none was given. */
-    public String getCondition() {
-        return condition;
+    public List<String> getItems() {
+        return items;
     }
 }

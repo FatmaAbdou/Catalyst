@@ -1,35 +1,18 @@
+// InstaPayPayment.java
 package org.catalyst.model.payment;
 
 import java.math.BigDecimal;
-import java.util.Locale;
-import java.util.UUID;
-import java.util.regex.Pattern;
 
-public final class InstaPayPayment implements PaymentStrategy {
+/** External InstaPay service (the Adaptee). Simulated. */
+public final class InstaPayPayment {
+    private final String instaPayHandle;
 
-    private final String phoneNumber;
-
-    public InstaPayPayment(String phoneNumber) {
-        String clean = phoneNumber == null ? "" : phoneNumber.trim();
-        if (!Pattern.matches("\\+?[0-9]{11,15}", clean)) {
-            throw new IllegalArgumentException(
-                    "Enter a valid phone number (11 to 15 digits, optional leading +).");
-        }
-        this.phoneNumber = clean;
+    public InstaPayPayment(String instaPayHandle) {
+        this.instaPayHandle = instaPayHandle;
     }
 
-    @Override
-    public PaymentMethod getMethod() {
-        return PaymentMethod.INSTAPAY;
-    }
-
-    public String getPhoneNumber() {
-        return phoneNumber;
-    }
-
-    @Override
-    public PaymentResult pay(BigDecimal amount) {
-        String reference = "INSTAPAY-" + UUID.randomUUID().toString().substring(0, 8).toUpperCase(Locale.ROOT);
-        return new PaymentResult(PaymentStatus.CONFIRMED, reference);
+    public boolean processPayment(BigDecimal amount) {
+        System.out.println("[DEMO INSTAPAY] " + amount + " to " + instaPayHandle);
+        return true;
     }
 }

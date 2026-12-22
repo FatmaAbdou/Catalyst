@@ -43,13 +43,25 @@ public final class SceneManager {
             PaymentMethod.CHECK, new CheckPayment(),
             PaymentMethod.CARD, new CardAdapter(new CardPayment()),
             PaymentMethod.INSTAPAY, new InstaPayAdapter(new InstaPayPayment("catalyst@instapay")));
+
+    private final RecipientDirectory communicationRecipientDirectory =
+            new RecipientDirectory();
+
+    private final MessageLog communicationMessageLog = new MessageLog();
+
+    private final CommunicationService communicationService =
+            new CommunicationService(
+                    communicationRecipientDirectory,
+                    communicationMessageLog
+            );
+
     private final DonationFacade donationFacade = new DonationFacade(
             donationRepository,
             paymentStrategies,
-            new CommunicationNotifierAdapter(
-                    new CommunicationService(new RecipientDirectory(), new MessageLog())),
+            new CommunicationNotifierAdapter(communicationService),
             "Catalyst",
             donationRepository);
+
     private User currentUser;
     private Beneficiary selectedBeneficiary;
     private boolean beneficiaryFormReturnsToDetails;
@@ -99,6 +111,14 @@ public final class SceneManager {
 
     public DonationRepository getDonationRepository() {
         return donationRepository;
+    }
+
+    public CommunicationService getCommunicationService() {
+        return communicationService;
+    }
+
+    public boolean canManageCommunications() {
+    return currentUser != null && currentUser.getId() > 0;
     }
 
     public void setCurrentUser(User currentUser) {
@@ -224,6 +244,13 @@ public final class SceneManager {
     public void showEventRegistration() throws IOException {
         if (!canBrowseEvents()) throw new SecurityException("Sign in as a donor or volunteer.");
         show("event-registration.fxml");
+    }
+
+    public void showCommunication() throws IOException {
+        if (!canManageCommunications()) {
+            throw new SecurityException("You do not have permission to manage communications.");
+        }
+        show("communication.fxml");
     }
 
     private void show(String fileName) throws IOException {

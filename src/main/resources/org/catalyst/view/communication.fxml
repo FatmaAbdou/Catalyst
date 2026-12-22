@@ -1,0 +1,76 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ListView?>
+<?import javafx.scene.control.TextArea?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+
+<VBox xmlns="http://javafx.com/javafx/21"
+      xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="org.catalyst.controller.CommunicationController"
+      spacing="14"
+      stylesheets="@theme.css">
+
+    <padding>
+        <Insets top="24" right="28" bottom="24" left="28"/>
+    </padding>
+
+    <Label text="Communication Management"
+           styleClass="page-title"/>
+
+    <Label text="Send notifications and publish organization announcements."/>
+
+    <VBox spacing="10">
+        <Label text="New communication" styleClass="section-title"/>
+
+        <Label text="Operation"/>
+        <ComboBox fx:id="operationCombo" maxWidth="Infinity"/>
+
+        <Label text="Channel"/>
+        <ComboBox fx:id="channelCombo" maxWidth="Infinity"/>
+
+        <Label text="Recipient user ID (individual messages)"/>
+        <TextField fx:id="recipientIdField"
+                   promptText="Enter the user's ID"/>
+
+        <Label text="Recipient role (broadcasts)"/>
+        <ComboBox fx:id="roleCombo" maxWidth="Infinity"/>
+
+        <Label text="Subject"/>
+        <TextField fx:id="subjectField"
+                   promptText="Enter the message subject"/>
+
+        <Label text="Message"/>
+        <TextArea fx:id="bodyArea"
+                  promptText="Write your message here..."
+                  prefRowCount="5"
+                  wrapText="true"/>
+
+        <HBox spacing="10">
+            <Button text="Send" onAction="#handleSend"/>
+            <Button text="Retry Last Message" onAction="#handleRetry"/>
+            <Button text="Back" onAction="#handleBack"/>
+        </HBox>
+
+        <Label fx:id="statusLabel"
+               text="Ready."
+               wrapText="true"/>
+    </VBox>
+
+    <VBox spacing="10">
+        <Label text="Communication history"
+               styleClass="section-title"/>
+
+        <Button text="Refresh history"
+                onAction="#handleRefreshHistory"/>
+
+        <ListView fx:id="historyList"
+                  prefHeight="220"/>
+    </VBox>
+
+</VBox>

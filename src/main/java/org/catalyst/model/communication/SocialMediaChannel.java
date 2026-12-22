@@ -1,8 +1,11 @@
 package org.catalyst.model.communication;
 
-/** Shares account details and posting operations between social-media strategies. */
+/**
+ * Shared behavior for public social-media communication strategies.
+ */
 public abstract class SocialMediaChannel implements CommunicationStrategy {
-    protected String account;
+
+    protected final String account;
 
     protected SocialMediaChannel(String account) {
         this.account = account;
@@ -27,6 +30,6 @@ public abstract class SocialMediaChannel implements CommunicationStrategy {
     }
 
     protected abstract String formatPost(Message message);
+
     protected abstract void publish(String post);
 }
-

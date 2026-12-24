@@ -18,6 +18,8 @@
             <Button fx:id="topSignUpButton" text="Join us  →" onAction="#openSignUp" styleClass="nav-join-button"/>
             <Button fx:id="browseEventsButton" text="Browse events" onAction="#openEvents" visible="false" managed="false" styleClass="nav-button"/>
             <Button fx:id="donateButton" text="Donate" onAction="#openDonation" styleClass="nav-join-button"/>
+            <Button fx:id="communicationsButton" text="Communications" onAction="#openCommunications"
+                    visible="false" managed="false" styleClass="nav-button"/>
             <Button fx:id="beneficiariesButton"
                     text="Manage beneficiaries"
                     onAction="#openBeneficiaries"

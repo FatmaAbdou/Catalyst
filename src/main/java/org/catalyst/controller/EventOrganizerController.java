@@ -224,7 +224,10 @@ public final class EventOrganizerController {
             default -> throw new IllegalArgumentException("Choose an event type.");
         } : null;
         runAsync(() -> {
-            if (current == null) return service.createEvent(actor, factory, details, campaign);
+            if (current == null) {
+                int createdId = service.createEvent(actor, factory, details, campaign);
+                return createdId;
+            }
             service.editEvent(actor, current.id(), details, campaign);
             return current.id();
         }, id -> {

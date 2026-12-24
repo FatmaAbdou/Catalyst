@@ -168,6 +168,9 @@
                             </ScrollPane>
                         </content>
                     </Tab>
+                    <Tab text="Communications">
+                        <fx:include source="communication.fxml"/>
+                    </Tab>
                 </tabs>
             </TabPane>
         </VBox>

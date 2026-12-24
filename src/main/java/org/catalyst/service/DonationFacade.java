@@ -20,9 +20,8 @@ import java.util.Map;
 import java.util.logging.Level;
 import java.util.logging.Logger;
 
-/** One entry point for donating: look up donor, process, save, decorate, notify. */
+/** One entry point for donating: look up donor, process, save and decorate. */
 public final class DonationFacade {
-    private boolean receiptSent;
     private static final Logger LOGGER = Logger.getLogger(DonationFacade.class.getName());
 
     private final DonorLookup donors;
@@ -30,7 +29,6 @@ public final class DonationFacade {
     private final DonationNotifier notifier;
     private final String organizationName;
     private final DonationRepository repository;
-    
 
     public DonationFacade(DonorLookup donors, Map<PaymentMethod, PaymentStrategy> payments,
             DonationNotifier notifier, String organizationName, DonationRepository repository) {
@@ -43,23 +41,39 @@ public final class DonationFacade {
 
     public Receipt donate(DonationRequest request) throws SQLException {
         Donor donor = donors.findById(request.donorId())
-                .orElseThrow(() -> new IllegalArgumentException("No active donor account uses that email."));
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "No active donor account uses that email."));
+
         DonationTemplate donation = createDonation(donor, request);
         Receipt receipt = donation.processDonation();
+
         repository.save(donation);
         receipt = decorate(receipt, donation, request);
         storeReceipt(donation.getReference(), receipt);
-        notifyDonor(donor, receipt);
+
         return receipt;
+    }
+
+    /** Resolves the donor before the controller creates SendDonationReceiptCommand. */
+    public Donor findDonorForReceipt(String donorEmail) throws SQLException {
+        if (donorEmail == null || donorEmail.isBlank()) {
+            throw new IllegalArgumentException("A donor email address is required.");
+        }
+
+        return donors.findById(donorEmail.trim())
+                .orElseThrow(() -> new IllegalArgumentException(
+                        "No active donor account uses that email."));
     }
 
     private DonationTemplate createDonation(Donor donor, DonationRequest request) {
         if (request.type() == DonationType.IN_KIND) {
             return new InKindDonation(donor, request.items(), request.estimatedValue());
         }
+
         if (request.method() == null) {
             throw new IllegalArgumentException("Choose a payment method.");
         }
+
         return new MonetaryDonation(donor, request.amount(), request.method(),
                 payments.get(request.method()), request.paymentDetail());
     }
@@ -68,25 +82,13 @@ public final class DonationFacade {
         if (request.taxId() != null && !request.taxId().isBlank()) {
             receipt = new TaxStatement(receipt, request.taxId().trim(), donation.getValue());
         }
+
         if (request.includeQrCode()) {
             receipt = new QRCode(receipt, "catalyst://receipt/" + donation.getReference());
         }
+
         receipt = new ThankYouMessage(receipt, "Thank you for your generosity.");
         return new Branding(receipt, "✿", organizationName);
-    }
-    public boolean isReceiptSent() {
-        return receiptSent;
-    }
-
-    /** A failed notification must not undo a donation that is already saved. */
-    private void notifyDonor(Donor donor, Receipt receipt) {
-        receiptSent = false;
-        try {
-            notifier.send(donor, "Your donation receipt", receipt.PrintReceipt());
-            receiptSent = true;
-        } catch (RuntimeException exception) {
-            LOGGER.log(Level.WARNING, "Could not send the receipt to the donor.", exception);
-        }
     }
 
     private void storeReceipt(String reference, Receipt receipt) {

@@ -38,19 +38,33 @@ public final class SceneManager {
     private final VolunteerService volunteerService = new VolunteerService(volunteerRepository);
     private final AssignmentService assignmentService = new AssignmentService(volunteerRepository);
     private final DonationRepository donationRepository = new DonationRepository();
+
     private final Map<PaymentMethod, PaymentStrategy> paymentStrategies = Map.of(
             PaymentMethod.CASH, new CashPayment(),
             PaymentMethod.CHECK, new CheckPayment(),
             PaymentMethod.CARD, new CardAdapter(new CardPayment()),
-            PaymentMethod.INSTAPAY, new InstaPayAdapter(new InstaPayPayment("catalyst@instapay")));
+            PaymentMethod.INSTAPAY, new InstaPayAdapter(new InstaPayPayment("catalyst@instapay"))
+    );
+
+    private final RecipientDirectory communicationRecipientDirectory =
+            new RecipientDirectory();
+
+    private final MessageLog communicationMessageLog = new MessageLog();
+
+    private final CommunicationService communicationService =
+            new CommunicationService(
+                    communicationRecipientDirectory,
+                    communicationMessageLog
+            );
+
     private final DonationFacade donationFacade = new DonationFacade(
-        donationRepository,
-        paymentStrategies,
-        new CommunicationNotifierAdapter(
-                new CommunicationService(new RecipientDirectory(), new MessageLog()),
-                donationRepository),
-        "Catalyst",
-        donationRepository);
+            donationRepository,
+            paymentStrategies,
+            new CommunicationNotifierAdapter(communicationService, donationRepository),
+            "Catalyst",
+            donationRepository
+    );
+
     private User currentUser;
     private Beneficiary selectedBeneficiary;
     private boolean beneficiaryFormReturnsToDetails;
@@ -102,6 +116,14 @@ public final class SceneManager {
         return donationRepository;
     }
 
+    public CommunicationService getCommunicationService() {
+        return communicationService;
+    }
+
+    public boolean canManageCommunications() {
+        return currentUser != null && currentUser.getId() > 0;
+    }
+
     public void setCurrentUser(User currentUser) {
         this.currentUser = currentUser;
         this.selectedBeneficiary = null;
@@ -146,7 +168,8 @@ public final class SceneManager {
         showEditBeneficiary(beneficiary, true);
     }
 
-    private void showEditBeneficiary(Beneficiary beneficiary, boolean returnToDetails) throws IOException {
+    private void showEditBeneficiary(Beneficiary beneficiary, boolean returnToDetails)
+            throws IOException {
         requireBeneficiaryOfficer();
         requireSavedBeneficiary(beneficiary);
         selectedBeneficiary = beneficiary;
@@ -214,6 +237,22 @@ public final class SceneManager {
         show("donation.fxml");
     }
 
+    /** Opens a read-only receipt screen without loading the donation workflow. */
+    public void showDonationReceipt(String receiptText) throws IOException {
+        if (currentUser == null || currentUser.getId() <= 0
+                || currentUser.getUserType() != UserType.DONOR) {
+            throw new SecurityException("Sign in as the donor who owns this receipt.");
+        }
+        if (receiptText == null || receiptText.isBlank()) {
+            throw new IllegalArgumentException("The selected receipt is unavailable.");
+        }
+        Object controller = show("receipt-view.fxml");
+        if (!(controller instanceof org.catalyst.controller.ReceiptViewController receiptController)) {
+            throw new IOException("The receipt view could not be initialized.");
+        }
+        receiptController.setReceiptText(receiptText);
+    }
+
     public EventRegistrationService getEventRegistrationService() {
         return eventRegistrationService;
     }
@@ -223,11 +262,20 @@ public final class SceneManager {
     }
 
     public void showEventRegistration() throws IOException {
-        if (!canBrowseEvents()) throw new SecurityException("Sign in as a donor or volunteer.");
+        if (!canBrowseEvents()) {
+            throw new SecurityException("Sign in as a donor or volunteer.");
+        }
         show("event-registration.fxml");
     }
 
-    private void show(String fileName) throws IOException {
+    public void showCommunication() throws IOException {
+        if (!canManageCommunications()) {
+            throw new SecurityException("You do not have permission to manage communications.");
+        }
+        show("communication.fxml");
+    }
+
+    private Object show(String fileName) throws IOException {
         var viewResource = getClass().getResource("/org/catalyst/view/" + fileName);
         if (viewResource == null) {
             throw new IOException("View resource not found: " + fileName);
@@ -255,6 +303,7 @@ public final class SceneManager {
         } else {
             scene.setRoot(root);
         }
+        return loader.getController();
     }
 
     public EventService getEventService() {
@@ -278,5 +327,4 @@ public final class SceneManager {
     public void previewEventOrganizer() throws IOException {
         show("event-organizer.fxml");
     }
-    
 }

@@ -1,0 +1,160 @@
+<?xml version="1.0" encoding="UTF-8"?>
+
+<?import javafx.geometry.Insets?>
+<?import javafx.scene.control.Button?>
+<?import javafx.scene.control.ComboBox?>
+<?import javafx.scene.control.Label?>
+<?import javafx.scene.control.ListView?>
+<?import javafx.scene.control.ScrollPane?>
+<?import javafx.scene.control.Tab?>
+<?import javafx.scene.control.TabPane?>
+<?import javafx.scene.control.TextArea?>
+<?import javafx.scene.control.TextField?>
+<?import javafx.scene.layout.HBox?>
+<?import javafx.scene.layout.VBox?>
+
+<VBox xmlns="http://javafx.com/javafx/21"
+      xmlns:fx="http://javafx.com/fxml/1"
+      fx:controller="org.catalyst.controller.CommunicationController"
+      spacing="12"
+      styleClass="communication-page"
+      stylesheets="@theme.css">
+
+    <padding>
+        <Insets top="22" right="28" bottom="22" left="28"/>
+    </padding>
+
+    <HBox alignment="CENTER_LEFT" spacing="10">
+        <VBox spacing="5" HBox.hgrow="ALWAYS">
+            <Label text="Communications" styleClass="section-title"/>
+            <Label text="View public posts and your communication history."
+                   styleClass="small-copy" wrapText="true"/>
+        </VBox>
+        <Button text="Back to Dashboard" onAction="#handleBackToDashboard"
+                styleClass="secondary-button"/>
+        <Button text="Log out" onAction="#handleLogout"
+                styleClass="nav-button"/>
+    </HBox>
+
+    <TabPane fx:id="communicationTabs"
+             tabClosingPolicy="UNAVAILABLE"
+             styleClass="communication-tabs"
+             VBox.vgrow="ALWAYS">
+        <tabs>
+            <Tab fx:id="newCommunicationTab" text="New communication">
+                <content>
+                    <ScrollPane fitToWidth="true" hbarPolicy="NEVER" styleClass="form-scroll">
+                        <content>
+                            <VBox spacing="14" styleClass="form-card">
+                                <padding><Insets top="22" right="28" bottom="28" left="28"/></padding>
+                                <Label text="Create a communication" styleClass="section-title"/>
+                                <Label text="Choose who you want to contact and how the message should be delivered."
+                                       styleClass="small-copy" wrapText="true"/>
+
+                                <Label text="Operation" styleClass="field-label"/>
+                                <ComboBox fx:id="operationCombo" maxWidth="Infinity" styleClass="input-field"/>
+
+                                <VBox fx:id="individualRecipientBox" spacing="7">
+                                    <Label text="Recipient" styleClass="field-label"/>
+                                    <TextField fx:id="recipientSearchField"
+                                               promptText="Search users by name or email..."
+                                               styleClass="input-field"/>
+                                    <ListView fx:id="recipientList"
+                                              prefHeight="145" maxHeight="190"
+                                              styleClass="activity-list"/>
+                                    <Label fx:id="selectedRecipientLabel"
+                                           text="No recipient selected"
+                                           styleClass="small-copy"/>
+                                </VBox>
+
+                                <VBox fx:id="broadcastRoleBox" spacing="7">
+                                    <Label text="Recipient role" styleClass="field-label"/>
+                                    <ComboBox fx:id="roleCombo" maxWidth="Infinity" styleClass="input-field"/>
+                                    <Label text="Every active user with this role receives an individual delivery attempt."
+                                           styleClass="small-copy" wrapText="true"/>
+                                </VBox>
+
+                                <VBox fx:id="channelBox" spacing="7">
+                                    <Label text="Channel" styleClass="field-label"/>
+                                    <ComboBox fx:id="channelCombo" maxWidth="Infinity" styleClass="input-field"/>
+                                </VBox>
+
+                                <VBox fx:id="subjectBox" spacing="7">
+                                    <Label text="Subject" styleClass="field-label"/>
+                                    <TextField fx:id="subjectField"
+                                               promptText="Enter the message subject"
+                                               styleClass="input-field"/>
+                                </VBox>
+
+                                <VBox spacing="7">
+                                    <Label fx:id="bodyLabel" text="Message" styleClass="field-label"/>
+                                    <TextArea fx:id="bodyArea"
+                                              promptText="Write your message here..."
+                                              prefRowCount="6"
+                                              wrapText="true"
+                                              styleClass="text-area"/>
+                                </VBox>
+
+                                <HBox spacing="10" alignment="CENTER_LEFT">
+                                    <Button text="Send communication" onAction="#handleSend"
+                                            styleClass="primary-button"/>
+                                    <Button text="Retry last message" onAction="#handleRetry"
+                                            styleClass="secondary-button"/>
+                                </HBox>
+                                <Label fx:id="statusLabel" text="Ready." wrapText="true"
+                                       styleClass="message-label"/>
+                            </VBox>
+                        </content>
+                    </ScrollPane>
+                </content>
+            </Tab>
+
+            <Tab text="Public posts">
+                <content>
+                    <ScrollPane fitToWidth="true" hbarPolicy="NEVER" styleClass="form-scroll">
+                        <content>
+                            <VBox spacing="14" styleClass="form-card">
+                                <padding><Insets top="22" right="28" bottom="28" left="28"/></padding>
+                                <Label text="Public organization posts" styleClass="section-title"/>
+                                <Label text="Posts published on the Catalyst Facebook or Instagram account are visible here to every signed-in user."
+                                       styleClass="small-copy" wrapText="true"/>
+                                <HBox spacing="10" alignment="CENTER_LEFT">
+                                    <Button text="Refresh posts" onAction="#handleRefreshPublicPosts"
+                                            styleClass="secondary-button"/>
+                                </HBox>
+                                <ListView fx:id="publicPostsList" prefHeight="420"
+                                          styleClass="activity-list" VBox.vgrow="ALWAYS"/>
+                            </VBox>
+                        </content>
+                    </ScrollPane>
+                </content>
+            </Tab>
+
+            <Tab text="Communication history">
+                <content>
+                    <ScrollPane fitToWidth="true" hbarPolicy="NEVER" styleClass="form-scroll">
+                        <content>
+                            <VBox spacing="14" styleClass="form-card">
+                                <padding><Insets top="22" right="28" bottom="28" left="28"/></padding>
+                                <Label text="Communication history" styleClass="section-title"/>
+                                <Label text="Review attempted messages, delivery channels, timestamps, and failure details."
+                                       styleClass="small-copy" wrapText="true"/>
+                                <HBox spacing="10" alignment="CENTER_LEFT">
+                                    <TextField fx:id="historyRecipientFilter"
+                                               promptText="Filter by recipient or sender..."
+                                               styleClass="input-field" HBox.hgrow="ALWAYS"/>
+                                    <ComboBox fx:id="historyStatusFilter" prefWidth="170"
+                                              styleClass="input-field" promptText="All statuses"/>
+                                    <Button text="Refresh" onAction="#handleRefreshHistory"
+                                            styleClass="secondary-button"/>
+                                </HBox>
+                                <ListView fx:id="historyList" prefHeight="420"
+                                          styleClass="activity-list" VBox.vgrow="ALWAYS"/>
+                            </VBox>
+                        </content>
+                    </ScrollPane>
+                </content>
+            </Tab>
+        </tabs>
+    </TabPane>
+</VBox>

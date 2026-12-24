@@ -8,7 +8,13 @@ import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
+import javafx.scene.control.Tab;
+import javafx.scene.control.TabPane;
 import javafx.scene.layout.VBox;
+import org.catalyst.model.communication.CommunicationCommand;
+import org.catalyst.model.communication.CommunicationCommandInvoker;
+import org.catalyst.model.communication.DeliveryResult;
+import org.catalyst.model.communication.SendDonationReceiptCommand;
 import org.catalyst.model.donation.DonationRequest;
 import org.catalyst.model.donation.DonationTemplate;
 import org.catalyst.model.donation.DonationType;
@@ -49,10 +55,15 @@ public final class DonationController {
     @FXML private CheckBox qrCodeBox;
     @FXML private Label messageLabel;
     @FXML private Button submitButton;
+    @FXML private Button sendReceiptButton;
     @FXML private TextArea receiptArea;
+    @FXML private TabPane donationTabs;
+    @FXML private Tab communicationsTab;
     @FXML private VBox paymentDetailSection;
     @FXML private TextField paymentDetailField;
     @FXML private DonationHistoryController historyController;
+    private String lastReceiptText;
+    private String lastReceiptDonorEmail;
 
 
     public DonationController(SceneManager sceneManager) {
@@ -65,9 +76,15 @@ public final class DonationController {
     private void initialize() {
         receiptArea.visibleProperty().bind(receiptArea.textProperty().isNotEmpty());
         receiptArea.managedProperty().bind(receiptArea.visibleProperty());
+        boolean officer = user instanceof DonationOfficer;
+        sendReceiptButton.setVisible(false);
+        sendReceiptButton.setManaged(false);
+        sendReceiptButton.setDisable(!officer);
         amountField.setPromptText("Amount (" + DonationTemplate.CURRENCY + ")");
 
-        boolean officer = user instanceof DonationOfficer;
+        if (!officer && communicationsTab != null) {
+            donationTabs.getTabs().remove(communicationsTab);
+        }
         if (!officer && !(user instanceof Donor)) {
             setShown(donorEmailSection, false);
             setShown(monetarySection, false);
@@ -96,24 +113,90 @@ public final class DonationController {
         updateSections();
     }
 
+    
+@FXML
+private void submitDonation() {
+    setMessage("", false);
+    receiptArea.clear();
+    lastReceiptText = null;
+    lastReceiptDonorEmail = null;
+    sendReceiptButton.setVisible(false);
+    sendReceiptButton.setManaged(false);
+
+    try {
+        Receipt receipt = donationFacade.donate(buildRequest());
+
+        lastReceiptText = receipt.PrintReceipt();
+        lastReceiptDonorEmail = user instanceof Donor
+                ? user.getEmail()
+                : donorEmailField.getText().trim();
+
+        receiptArea.setText(lastReceiptText);
+
+        boolean officer = user instanceof DonationOfficer;
+        sendReceiptButton.setVisible(officer);
+        sendReceiptButton.setManaged(officer);
+
+        setMessage(officer
+                ? "Donation recorded. You can now email the receipt to the donor."
+                : "Donation recorded. Your receipt is shown below.", false);
+
+        clearForm();
+        historyController.load();
+
+    } catch (IllegalArgumentException exception) {
+        setMessage(exception.getMessage(), true);
+    } catch (SQLException exception) {
+        LOGGER.log(Level.SEVERE, "Could not save the donation.", exception);
+        setMessage("We could not save this donation right now. Please try again.", true);
+    }
+}
+
+
     @FXML
-    private void submitDonation() {
-        setMessage("", false);
-        receiptArea.clear();
+    private void sendReceiptByEmail() {
+        // Enforce the role restriction here as well as in the UI.
+        if (!(user instanceof DonationOfficer)) {
+            setMessage("Only a Donation Officer can send donation receipts by email.", true);
+            return;
+        }
+        if (lastReceiptText == null || lastReceiptDonorEmail == null || lastReceiptDonorEmail.isBlank()) {
+            setMessage("Record a donation and issue its receipt first.", true);
+            return;
+        }
         try {
-            DonationRequest request = buildRequest();
-            Receipt receipt = donationFacade.donate(request);
-            receiptArea.setText(receipt.PrintReceipt());
-            setMessage(donationFacade.isReceiptSent()
-                    ? "Donation recorded. Receipt emailed to " + request.donorId() + " (simulated)."
-                    : "Donation recorded, but the receipt email could not be sent.", false);
-            clearForm();
-            historyController.load();
+            // The controller is the Command-pattern Client: create, plug in, then invoke.
+            Donor donor = donationFacade.findDonorForReceipt(lastReceiptDonorEmail);
+            CommunicationCommand command = new SendDonationReceiptCommand(
+                    sceneManager.getCommunicationService(),
+                    donor,
+                    "Your donation receipt",
+                    lastReceiptText,
+                    user.getId());
+            CommunicationCommandInvoker invoker = new CommunicationCommandInvoker();
+            invoker.setCommand(command);
+            DeliveryResult result = invoker.executeCommand();
+            if (result != null && result.isSuccess()) {
+                setMessage("Donation receipt sent successfully by email.", false);
+            } else {
+                String detail = result == null ? "No delivery result was returned." : result.getErrorMessage();
+                setMessage("The receipt could not be sent: " + (detail == null ? "Email delivery failed." : detail), true);
+            }
         } catch (IllegalArgumentException exception) {
             setMessage(exception.getMessage(), true);
         } catch (SQLException exception) {
-            LOGGER.log(Level.SEVERE, "Could not save the donation.", exception);
-            setMessage("We could not save this donation right now. Please try again.", true);
+            LOGGER.log(Level.SEVERE, "Could not send the donation receipt.", exception);
+            setMessage("We could not send the receipt right now. The donation remains saved.", true);
+        }
+    }
+
+    @FXML
+    private void openCommunications() {
+        try {
+            sceneManager.showCommunication();
+        } catch (IOException exception) {
+            LOGGER.log(Level.SEVERE, "Could not open the communications page.", exception);
+            setMessage("The communications page could not be opened.", true);
         }
     }
 

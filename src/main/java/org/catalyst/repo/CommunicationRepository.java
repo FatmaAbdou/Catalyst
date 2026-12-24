@@ -153,11 +153,12 @@ public class CommunicationRepository {
                 WHERE (? = TRUE
                        OR c.sender_user_id = ?
                        OR (c.recipient_user_id = ?
-                           AND NOT EXISTS (
-                               SELECT 1
-                               FROM communications retry
-                               WHERE retry.retry_of_communication_id = c.communication_id
-                           )))
+                             AND c.sending_status = 'SENT'
+                             AND NOT EXISTS (
+                                SELECT 1
+                                FROM communications retry
+                                WHERE retry.retry_of_communication_id = c.communication_id
+                            ))
                 ORDER BY c.sent_at DESC, c.communication_id DESC
                 """;
 

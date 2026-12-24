@@ -22,12 +22,12 @@ import javafx.beans.property.ReadOnlyStringWrapper;
 import javafx.stage.FileChooser;
 import javafx.util.StringConverter;
 import org.catalyst.model.AvailabilitySlot;
-import org.catalyst.model.AssignmentNotification;
+import org.catalyst.model.volunteer.AssignmentNotification;
 import org.catalyst.model.Event.EventNotice;
 import javafx.scene.control.Tab;
-import org.catalyst.model.Certificate;
-import org.catalyst.model.SavedCertificate;
-import org.catalyst.model.ServiceHour;
+import org.catalyst.model.volunteer.Certificate;
+import org.catalyst.model.volunteer.SavedCertificate;
+import org.catalyst.model.volunteer.ServiceHour;
 import org.catalyst.model.Skill;
 import org.catalyst.model.volunteer.Volunteer;
 import org.catalyst.model.volunteer.VolunteerAssignment;
@@ -512,7 +512,7 @@ public final class VolunteerController {
             return;
         }
         savedCertificatePreviewAdapter.preview(
-                new org.catalyst.model.Document(certificate.content()));
+                new org.catalyst.model.volunteer.Document(certificate.content()));
     }
 
     @FXML

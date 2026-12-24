@@ -1,4 +1,4 @@
-package org.catalyst.model;
+package org.catalyst.model.volunteer;
 
 /** Recognizes a volunteer's contribution with a personal message. */
 public final class AppreciationCertificate extends Certificate {

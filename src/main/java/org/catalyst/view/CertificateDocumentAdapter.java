@@ -1,7 +1,7 @@
 package org.catalyst.view;
 
 import javafx.scene.web.WebView;
-import org.catalyst.model.Document;
+import org.catalyst.model.volunteer.Document;
 
 /** Adapts certificate documents to JavaFX's HTML preview component. */
 public final class CertificateDocumentAdapter {

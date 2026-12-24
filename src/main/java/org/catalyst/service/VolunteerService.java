@@ -1,14 +1,14 @@
 package org.catalyst.service;
 
 import org.catalyst.model.AvailabilitySlot;
-import org.catalyst.model.AssignmentNotification;
-import org.catalyst.model.Certificate;
-import org.catalyst.model.SavedCertificate;
-import org.catalyst.model.CertificateFactory;
-import org.catalyst.model.AppreciationCertificateFactory;
-import org.catalyst.model.HoursMilestoneCertificateFactory;
-import org.catalyst.model.ParticipationCertificateFactory;
-import org.catalyst.model.ServiceHour;
+import org.catalyst.model.volunteer.AssignmentNotification;
+import org.catalyst.model.volunteer.Certificate;
+import org.catalyst.model.volunteer.SavedCertificate;
+import org.catalyst.model.volunteer.CertificateFactory;
+import org.catalyst.model.volunteer.AppreciationCertificateFactory;
+import org.catalyst.model.volunteer.HoursMilestoneCertificateFactory;
+import org.catalyst.model.volunteer.ParticipationCertificateFactory;
+import org.catalyst.model.volunteer.ServiceHour;
 import org.catalyst.model.Skill;
 import org.catalyst.model.volunteer.Volunteer;
 import org.catalyst.model.volunteer.VolunteerAssignment;

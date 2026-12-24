@@ -1,4 +1,4 @@
-package org.catalyst.model;
+package org.catalyst.model.volunteer;
 
 /** Recognizes a volunteer's participation in a task. */
 public final class ParticipateCertificate extends Certificate {

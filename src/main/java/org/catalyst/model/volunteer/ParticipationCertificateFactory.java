@@ -1,7 +1,4 @@
-package org.catalyst.model;
-
-import org.catalyst.model.volunteer.Volunteer;
-import org.catalyst.model.volunteer.VolunteerTask;
+package org.catalyst.model.volunteer;
 
 public final class ParticipationCertificateFactory extends CertificateFactory {
     @Override

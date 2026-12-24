@@ -1,6 +1,5 @@
 package org.catalyst.model.volunteer;
 
-import org.catalyst.model.ServiceHour;
 
 public final class CancelledState implements AssignmentState {
     @Override

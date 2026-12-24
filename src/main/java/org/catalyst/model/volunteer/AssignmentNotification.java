@@ -1,9 +1,8 @@
-package org.catalyst.model;
+package org.catalyst.model.volunteer;
 
 import java.time.LocalDateTime;
 import java.util.Objects;
 
-import org.catalyst.model.volunteer.VolunteerTask;
 
 /** An in-app notice linked to the volunteer task it is about. */
 public final class AssignmentNotification {

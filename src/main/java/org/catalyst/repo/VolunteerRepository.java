@@ -1,9 +1,9 @@
 package org.catalyst.repo;
 
 import org.catalyst.model.AvailabilitySlot;
-import org.catalyst.model.AssignmentNotification;
-import org.catalyst.model.ServiceHour;
-import org.catalyst.model.SavedCertificate;
+import org.catalyst.model.volunteer.AssignmentNotification;
+import org.catalyst.model.volunteer.ServiceHour;
+import org.catalyst.model.volunteer.SavedCertificate;
 import org.catalyst.model.Skill;
 import org.catalyst.model.volunteer.Volunteer;
 import org.catalyst.model.volunteer.VolunteerAssignment;

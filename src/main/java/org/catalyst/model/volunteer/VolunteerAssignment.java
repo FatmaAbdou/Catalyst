@@ -7,7 +7,6 @@ import java.util.ArrayList;
 import java.util.List;
 import java.util.Objects;
 
-import org.catalyst.model.ServiceHour;
 
 /** A volunteer's task assignment and the service-hour entries owned by it. */
 public final class VolunteerAssignment {

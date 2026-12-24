@@ -1,4 +1,4 @@
-package org.catalyst.model;
+package org.catalyst.model.volunteer;
 
 /** Recognizes a volunteer's approved service-hours milestone. */
 public final class HoursMilestoneCertificate extends Certificate {

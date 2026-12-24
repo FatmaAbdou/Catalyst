@@ -1,6 +1,5 @@
 package org.catalyst.model.volunteer;
 
-import org.catalyst.model.ServiceHour;
 
 public interface AssignmentState {
     void logHours(VolunteerAssignment assignment, ServiceHour hours);

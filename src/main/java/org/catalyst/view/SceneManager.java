@@ -60,7 +60,6 @@ public final class SceneManager {
     private final DonationFacade donationFacade = new DonationFacade(
             donationRepository,
             paymentStrategies,
-            new CommunicationNotifierAdapter(communicationService, donationRepository),
             "Catalyst",
             donationRepository
     );

@@ -26,15 +26,13 @@ public final class DonationFacade {
 
     private final DonorLookup donors;
     private final Map<PaymentMethod, PaymentStrategy> payments;
-    private final DonationNotifier notifier;
     private final String organizationName;
     private final DonationRepository repository;
 
     public DonationFacade(DonorLookup donors, Map<PaymentMethod, PaymentStrategy> payments,
-            DonationNotifier notifier, String organizationName, DonationRepository repository) {
+             String organizationName, DonationRepository repository) {
         this.donors = donors;
         this.payments = payments;
-        this.notifier = notifier;
         this.organizationName = organizationName;
         this.repository = repository;
     }

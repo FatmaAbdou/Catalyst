@@ -27,6 +27,7 @@ public final class WelcomeController {
     @FXML private Button logOutButton;
     @FXML private Button volunteerButton;
     @FXML private Button donateButton;
+    @FXML private Button communicationsButton;
     @FXML private Button browseEventsButton;
 
     public WelcomeController(SceneManager sceneManager) {
@@ -47,6 +48,7 @@ public final class WelcomeController {
         setShown(beneficiariesButton, sceneManager.canManageBeneficiaries());
         setShown(volunteerButton, user instanceof Volunteer);
         setShown(donateButton, user instanceof Donor || user instanceof DonationOfficer);
+        setShown(communicationsButton, user instanceof Donor || user instanceof DonationOfficer);
         setShown(browseEventsButton, sceneManager.canBrowseEvents());
     }
 
@@ -68,6 +70,11 @@ public final class WelcomeController {
     @FXML
     private void openDonation() {
         navigate(sceneManager::showDonation);
+    }
+
+    @FXML
+    private void openCommunications() {
+        navigate(sceneManager::showCommunication);
     }
 
     @FXML

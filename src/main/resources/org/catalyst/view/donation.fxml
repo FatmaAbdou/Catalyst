@@ -22,7 +22,7 @@
         </HBox>
     </top>
     <center>
-        <TabPane tabClosingPolicy="UNAVAILABLE" styleClass="dashboard-tabs">
+        <TabPane fx:id="donationTabs" tabClosingPolicy="UNAVAILABLE" styleClass="dashboard-tabs">
             <tabs>
                 <Tab text="Make a donation">
                     <content>
@@ -54,6 +54,9 @@
                                         <Label fx:id="messageLabel" minHeight="20" wrapText="true" styleClass="message-label"/>
                                         <Button fx:id="submitButton" text="Donate  →" onAction="#submitDonation" maxWidth="Infinity" styleClass="primary-button"/>
                                         <TextArea fx:id="receiptArea" editable="false" wrapText="true" prefRowCount="16" styleClass="receipt-area"/>
+                                        <Button fx:id="sendReceiptButton" text="Send receipt by email"
+                                                onAction="#sendReceiptByEmail" maxWidth="Infinity"
+                                                styleClass="primary-button"/>
                                     </VBox>
                                 </VBox>
                             </content>
@@ -67,6 +70,20 @@
                                 <fx:include fx:id="history" source="donation-history.fxml"/>
                             </content>
                         </ScrollPane>
+                    </content>
+                </Tab>
+                <Tab fx:id="communicationsTab" text="Communications">
+                    <content>
+                        <VBox alignment="CENTER" spacing="14" styleClass="form-page">
+                            <padding><Insets top="32" right="24" bottom="32" left="24"/></padding>
+                            <VBox alignment="CENTER" spacing="10" maxWidth="520" styleClass="form-card">
+                                <Label text="Communication management" styleClass="form-title"/>
+                                <Label text="Open the shared Communications module to send messages, publish public posts, and review delivery history."
+                                       wrapText="true" styleClass="body-copy"/>
+                                <Button text="Open Communications  →" onAction="#openCommunications"
+                                        maxWidth="Infinity" styleClass="primary-button"/>
+                            </VBox>
+                        </VBox>
                     </content>
                 </Tab>
             </tabs>

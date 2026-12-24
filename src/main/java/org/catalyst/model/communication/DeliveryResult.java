@@ -16,6 +16,7 @@ public class DeliveryResult {
     private String counterpartyEmail = "";
     private String sender = "";
     private String subject = "";
+    private String messageBody = "";
 
     public DeliveryResult(String status, String channel, Recipient recipient, String errorMessage) {
         this.status = status == null ? "UNKNOWN" : status;
@@ -38,6 +39,7 @@ public class DeliveryResult {
     public String getCounterpartyEmail() { return counterpartyEmail; }
     public String getSender() { return sender; }
     public String getSubject() { return subject; }
+    public String getMessageBody() { return messageBody; }
 
     public void setDirection(String direction) { this.direction = direction == null ? "" : direction; }
     public void setCommunicationId(int communicationId) { this.communicationId = communicationId; }
@@ -46,6 +48,7 @@ public class DeliveryResult {
     public void setCounterpartyEmail(String counterpartyEmail) { this.counterpartyEmail = counterpartyEmail == null ? "" : counterpartyEmail; }
     public void setSender(String sender) { this.sender = sender == null ? "" : sender; }
     public void setSubject(String subject) { this.subject = subject == null ? "" : subject; }
+    public void setMessageBody(String messageBody) { this.messageBody = messageBody == null ? "" : messageBody; }
 
     /** Both successful live sends and their persisted SENT representation count as success. */
     public boolean isSuccess() {

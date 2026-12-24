@@ -47,7 +47,6 @@ public final class DonationFacade {
         repository.save(donation);
         receipt = decorate(receipt, donation, request);
         storeReceipt(donation.getReference(), receipt);
-        notifyDonor(donor, receipt);
         return receipt;
     }
 
@@ -74,12 +73,13 @@ public final class DonationFacade {
     }
 
     /** A failed notification must not undo a donation that is already saved. */
-    private void notifyDonor(Donor donor, Receipt receipt) {
-        try {
-            notifier.send(donor, "Your donation receipt", receipt.PrintReceipt());
-        } catch (RuntimeException exception) {
-            LOGGER.log(Level.WARNING, "Could not send the receipt to the donor.", exception);
+    /** Resolves the donor for the UI Client before it creates SendDonationReceiptCommand. */
+    public Donor findDonorForReceipt(String donorEmail) throws SQLException {
+        if (donorEmail == null || donorEmail.isBlank()) {
+            throw new IllegalArgumentException("A donor email address is required.");
         }
+        return donors.findById(donorEmail.trim())
+                .orElseThrow(() -> new IllegalArgumentException("No active donor account uses that email."));
     }
 
     private void storeReceipt(String reference, Receipt receipt) {

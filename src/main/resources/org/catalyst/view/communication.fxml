@@ -24,16 +24,24 @@
         <Insets top="22" right="28" bottom="22" left="28"/>
     </padding>
 
-    <VBox spacing="5">
-        <Label text="Communication Management" styleClass="section-title"/>
-    </VBox>
+    <HBox alignment="CENTER_LEFT" spacing="10">
+        <VBox spacing="5" HBox.hgrow="ALWAYS">
+            <Label text="Communications" styleClass="section-title"/>
+            <Label text="View public posts and your communication history."
+                   styleClass="small-copy" wrapText="true"/>
+        </VBox>
+        <Button text="Back to Dashboard" onAction="#handleBackToDashboard"
+                styleClass="secondary-button"/>
+        <Button text="Log out" onAction="#handleLogout"
+                styleClass="nav-button"/>
+    </HBox>
 
     <TabPane fx:id="communicationTabs"
              tabClosingPolicy="UNAVAILABLE"
              styleClass="communication-tabs"
              VBox.vgrow="ALWAYS">
         <tabs>
-            <Tab text="New communication">
+            <Tab fx:id="newCommunicationTab" text="New communication">
                 <content>
                     <ScrollPane fitToWidth="true" hbarPolicy="NEVER" styleClass="form-scroll">
                         <content>
@@ -95,6 +103,27 @@
                                 </HBox>
                                 <Label fx:id="statusLabel" text="Ready." wrapText="true"
                                        styleClass="message-label"/>
+                            </VBox>
+                        </content>
+                    </ScrollPane>
+                </content>
+            </Tab>
+
+            <Tab text="Public posts">
+                <content>
+                    <ScrollPane fitToWidth="true" hbarPolicy="NEVER" styleClass="form-scroll">
+                        <content>
+                            <VBox spacing="14" styleClass="form-card">
+                                <padding><Insets top="22" right="28" bottom="28" left="28"/></padding>
+                                <Label text="Public organization posts" styleClass="section-title"/>
+                                <Label text="Posts published on the Catalyst Facebook or Instagram account are visible here to every signed-in user."
+                                       styleClass="small-copy" wrapText="true"/>
+                                <HBox spacing="10" alignment="CENTER_LEFT">
+                                    <Button text="Refresh posts" onAction="#handleRefreshPublicPosts"
+                                            styleClass="secondary-button"/>
+                                </HBox>
+                                <ListView fx:id="publicPostsList" prefHeight="420"
+                                          styleClass="activity-list" VBox.vgrow="ALWAYS"/>
                             </VBox>
                         </content>
                     </ScrollPane>

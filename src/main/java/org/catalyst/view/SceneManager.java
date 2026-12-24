@@ -233,6 +233,22 @@ public final class SceneManager {
         show("donation.fxml");
     }
 
+    /** Opens a read-only receipt screen without loading the donation workflow. */
+    public void showDonationReceipt(String receiptText) throws IOException {
+        if (currentUser == null || currentUser.getId() <= 0
+                || currentUser.getUserType() != UserType.DONOR) {
+            throw new SecurityException("Sign in as the donor who owns this receipt.");
+        }
+        if (receiptText == null || receiptText.isBlank()) {
+            throw new IllegalArgumentException("The selected receipt is unavailable.");
+        }
+        Object controller = show("receipt-view.fxml");
+        if (!(controller instanceof org.catalyst.controller.ReceiptViewController receiptController)) {
+            throw new IOException("The receipt view could not be initialized.");
+        }
+        receiptController.setReceiptText(receiptText);
+    }
+
     public EventRegistrationService getEventRegistrationService() {
         return eventRegistrationService;
     }
@@ -253,7 +269,7 @@ public final class SceneManager {
         show("communication.fxml");
     }
 
-    private void show(String fileName) throws IOException {
+    private Object show(String fileName) throws IOException {
         var viewResource = getClass().getResource("/org/catalyst/view/" + fileName);
         if (viewResource == null) {
             throw new IOException("View resource not found: " + fileName);
@@ -281,6 +297,7 @@ public final class SceneManager {
         } else {
             scene.setRoot(root);
         }
+        return loader.getController();
     }
 
     public EventService getEventService() {

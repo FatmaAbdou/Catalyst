@@ -221,7 +221,10 @@ public final class EventOrganizerController {
         EventFactory factory = current == null ? ("Workshop".equals(eventTypeBox.getValue())
                 ? new WorkshopCreator() : new FundraiserCreator()) : null;
         runAsync(() -> {
-            if (current == null) return service.createEvent(actor, factory, details, campaign);
+            if (current == null) {
+                int createdId = service.createEvent(actor, factory, details, campaign);
+                return createdId;
+            }
             service.editEvent(actor, current.id(), details, campaign);
             return current.id();
         }, id -> {

@@ -7,13 +7,17 @@ import javafx.scene.control.ComboBox;
 import javafx.scene.control.Label;
 import javafx.scene.control.ListCell;
 import javafx.scene.control.ListView;
+import javafx.scene.Cursor;
+import javafx.scene.input.MouseButton;
 import javafx.scene.control.TextArea;
 import javafx.scene.control.TextField;
+import javafx.scene.control.Tab;
 import javafx.scene.control.TabPane;
 import javafx.scene.layout.VBox;
 import javafx.collections.transformation.FilteredList;
 
 import org.catalyst.model.communication.CommunicationCommandInvoker;
+import org.catalyst.model.communication.CommunicationCommand;
 import org.catalyst.model.communication.CommunicationStrategy;
 import org.catalyst.model.communication.DeliveryResult;
 import org.catalyst.model.communication.EmailChannel;
@@ -21,10 +25,14 @@ import org.catalyst.model.communication.FailOnceDemoChannel;
 import org.catalyst.model.communication.FacebookChannel;
 import org.catalyst.model.communication.InstagramChannel;
 import org.catalyst.model.communication.Message;
+import org.catalyst.model.communication.PublicPost;
+import org.catalyst.model.communication.PublishPublicPostCommand;
+import org.catalyst.model.communication.SendMessageCommand;
 import org.catalyst.model.communication.Recipient;
 import org.catalyst.model.communication.RetryMessageCommand;
 import org.catalyst.model.communication.SMSChannel;
 import org.catalyst.model.user.UserType;
+import org.catalyst.model.user.Donor;
 import org.catalyst.service.CommunicationService;
 import org.catalyst.view.SceneManager;
 
@@ -36,6 +44,7 @@ import java.util.Locale;
 /** Controller for searchable recipient selection, delivery, retry, and scoped history. */
 public class CommunicationController {
     @FXML private TabPane communicationTabs;
+    @FXML private Tab newCommunicationTab;
     @FXML private ComboBox<String> operationCombo;
     @FXML private ComboBox<String> channelCombo;
     @FXML private ComboBox<String> roleCombo;
@@ -52,7 +61,8 @@ public class CommunicationController {
     @FXML private Label statusLabel;
     @FXML private TextField historyRecipientFilter;
     @FXML private ComboBox<String> historyStatusFilter;
-    @FXML private ListView<String> historyList;
+    @FXML private ListView<DeliveryResult> historyList;
+    @FXML private ListView<String> publicPostsList;
 
     private final SceneManager sceneManager;
     private final CommunicationCommandInvoker invoker = new CommunicationCommandInvoker();
@@ -73,6 +83,12 @@ public class CommunicationController {
     public void initialize() {
         communicationService = sceneManager.getCommunicationService();
 
+        // Donors are read-only; volunteers and staff may initiate communications.
+        if (sceneManager.getCurrentUser() != null
+                && sceneManager.getCurrentUser().getUserType() == UserType.DONOR) {
+            communicationTabs.getTabs().remove(newCommunicationTab);
+        }
+
         operationCombo.setItems(FXCollections.observableArrayList(
                 "Individual message", "Role broadcast", "Public post"));
         operationCombo.setValue("Individual message");
@@ -84,6 +100,39 @@ public class CommunicationController {
         historyStatusFilter.setItems(FXCollections.observableArrayList(
                 "All statuses", "SENT", "FAILED", "PENDING"));
         historyStatusFilter.setValue("All statuses");
+
+        historyList.setCellFactory(list -> new ListCell<>() {
+            @Override
+            protected void updateItem(DeliveryResult result, boolean empty) {
+                super.updateItem(result, empty);
+                if (empty || result == null) {
+                    setText(null);
+                    setGraphic(null);
+                    setCursor(Cursor.DEFAULT);
+                    setOnMouseClicked(null);
+                    return;
+                }
+
+                String party = historyPartyLabel(result);
+                String subject = result.getSubject() == null || result.getSubject().isBlank()
+                        ? "(no subject)" : result.getSubject();
+                String error = result.getErrorMessage() == null || result.getErrorMessage().isBlank()
+                        ? "" : " | " + result.getErrorMessage();
+                boolean receipt = sceneManager.getCurrentUser() instanceof Donor
+                        && isDonationReceipt(result);
+                setText(result.getTimestamp() + " | " + result.getDirection()
+                        + " | " + result.getChannel() + " | " + party
+                        + " | " + subject + " | " + result.getStatus() + error
+                        + (receipt ? "  |  Click to view receipt" : ""));
+                setCursor(receipt ? Cursor.HAND : Cursor.DEFAULT);
+                setOnMouseClicked(event -> {
+                    if (receipt && event.getButton() == MouseButton.PRIMARY
+                            && event.getClickCount() == 1) {
+                        openDonationReceipt(getItem());
+                    }
+                });
+            }
+        });
 
         filteredRecipients = new FilteredList<>(recipients, recipient -> true);
         recipientList.setItems(filteredRecipients);
@@ -113,6 +162,7 @@ public class CommunicationController {
         updateFields();
         loadRecipients();
         loadHistory();
+        loadPublicPosts();
     }
 
     private void updateFields() {
@@ -131,9 +181,12 @@ public class CommunicationController {
         if (publicPost) {
             channelCombo.setItems(FXCollections.observableArrayList("Facebook", "Instagram"));
             channelCombo.setValue("Facebook");
-        } else {
+        } else if (broadcast) {
             channelCombo.setItems(FXCollections.observableArrayList(
                     "Preferred", "Email", "SMS", "Demo – Half Fail, Retry Succeeds"));
+            channelCombo.setValue("Preferred");
+        } else {
+            channelCombo.setItems(FXCollections.observableArrayList("Preferred", "Email", "SMS"));
             channelCombo.setValue("Preferred");
         }
     }
@@ -165,6 +218,10 @@ public class CommunicationController {
 
     @FXML
     private void handleSend() {
+        if (!canInitiateCommunications()) {
+            showStatus("Your account can view public posts and your own communication history, but cannot send communications.");
+            return;
+        }
         try {
             String operation = operationCombo.getValue();
             String subject = subjectField.getText() == null ? "" : subjectField.getText().trim();
@@ -222,9 +279,19 @@ public class CommunicationController {
         int senderId = sceneManager.getCurrentUser().getId();
         lastMessage = message;
         lastWasBroadcast = broadcast;
-        lastResult = communicationService.send(message, senderId, broadcast);
+
+        CommunicationStrategy selectedStrategy = communicationService.getStrategy();
+        CommunicationCommand command = selectedStrategy != null && !selectedStrategy.requiresRecipient()
+                ? new PublishPublicPostCommand(communicationService, message, senderId)
+                : new SendMessageCommand(communicationService, message, senderId, broadcast);
+        invoker.setCommand(command);
+        lastResult = invoker.executeCommand();
+
         lastSingleCommunicationId = communicationService.getLastCommunicationId();
         displayResult(lastResult);
+        if (selectedStrategy != null && !selectedStrategy.requiresRecipient()) {
+            loadPublicPosts();
+        }
     }
 
     private CommunicationStrategy createStrategy() {
@@ -242,6 +309,10 @@ public class CommunicationController {
 
     @FXML
     private void handleRetry() {
+        if (!canInitiateCommunications()) {
+            showStatus("Your account cannot retry communications.");
+            return;
+        }
         if (lastMessage == null || lastResult == null) {
             showStatus("There is no message to retry in this session.");
             return;
@@ -282,8 +353,48 @@ public class CommunicationController {
         }
     }
 
+    private boolean canInitiateCommunications() {
+        return sceneManager.getCurrentUser() != null
+                && sceneManager.getCurrentUser().getId() > 0
+                && sceneManager.getCurrentUser().getUserType() != UserType.DONOR;
+    }
+
+    @FXML
+    private void handleBackToDashboard() {
+        try {
+            sceneManager.showWelcome();
+        } catch (java.io.IOException exception) {
+            showStatus("Could not return to the dashboard: " + exception.getMessage());
+        }
+    }
+
+    @FXML
+    private void handleLogout() {
+        sceneManager.setCurrentUser(null);
+        try {
+            sceneManager.showWelcome();
+        } catch (java.io.IOException exception) {
+            showStatus("Could not log out cleanly: " + exception.getMessage());
+        }
+    }
+
     @FXML
     private void handleRefreshHistory() { loadHistory(); }
+
+    @FXML
+    private void handleRefreshPublicPosts() { loadPublicPosts(); }
+
+    private void loadPublicPosts() {
+        if (publicPostsList == null) return;
+        try {
+            List<String> rows = communicationService.getPublicPosts().stream()
+                    .map(PublicPost::displayText)
+                    .toList();
+            publicPostsList.setItems(FXCollections.observableArrayList(rows));
+        } catch (SQLException exception) {
+            showStatus("Could not load public posts: " + exception.getMessage());
+        }
+    }
 
     private void loadHistory() {
         try {
@@ -310,7 +421,7 @@ public class CommunicationController {
         String selectedStatus = historyStatusFilter == null ? "All statuses" : historyStatusFilter.getValue();
         if (selectedStatus == null) selectedStatus = "All statuses";
 
-        List<String> visibleRows = new ArrayList<>();
+        List<DeliveryResult> visibleRows = new ArrayList<>();
         for (DeliveryResult result : historyResults) {
             if (!"All statuses".equalsIgnoreCase(selectedStatus)
                     && !selectedStatus.equalsIgnoreCase(result.getStatus())) continue;
@@ -318,16 +429,30 @@ public class CommunicationController {
             String party = historyPartyLabel(result);
             String searchable = (party + " " + result.getCounterpartyEmail()).toLowerCase(Locale.ROOT);
             if (!recipientQuery.isEmpty() && !searchable.contains(recipientQuery)) continue;
-
-            String subject = result.getSubject() == null || result.getSubject().isBlank()
-                    ? "(no subject)" : result.getSubject();
-            String error = result.getErrorMessage() == null || result.getErrorMessage().isBlank()
-                    ? "" : " | " + result.getErrorMessage();
-            visibleRows.add(result.getTimestamp() + " | " + result.getDirection()
-                    + " | " + result.getChannel() + " | " + party
-                    + " | " + subject + " | " + result.getStatus() + error);
+            visibleRows.add(result);
         }
         historyList.setItems(FXCollections.observableArrayList(visibleRows));
+    }
+
+    private boolean isDonationReceipt(DeliveryResult result) {
+        return result != null
+                && "RECEIVED".equalsIgnoreCase(result.getDirection())
+                && "SENT".equalsIgnoreCase(result.getStatus())
+                && "Your donation receipt".equalsIgnoreCase(result.getSubject())
+                && result.getMessageBody() != null
+                && !result.getMessageBody().isBlank();
+    }
+
+    private void openDonationReceipt(DeliveryResult result) {
+        if (!(sceneManager.getCurrentUser() instanceof Donor) || !isDonationReceipt(result)) {
+            showStatus("This receipt is not available to your account.");
+            return;
+        }
+        try {
+            sceneManager.showDonationReceipt(result.getMessageBody());
+        } catch (java.io.IOException | SecurityException exception) {
+            showStatus("Could not open the donation receipt: " + exception.getMessage());
+        }
     }
 
     private String historyPartyLabel(DeliveryResult result) {

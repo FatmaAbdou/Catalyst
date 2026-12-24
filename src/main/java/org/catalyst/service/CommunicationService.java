@@ -4,6 +4,7 @@ import org.catalyst.model.communication.CommunicationStrategy;
 import org.catalyst.model.communication.DeliveryResult;
 import org.catalyst.model.communication.EmailChannel;
 import org.catalyst.model.communication.Message;
+import org.catalyst.model.communication.PublicPost;
 import org.catalyst.model.communication.Recipient;
 import org.catalyst.model.communication.SMSChannel;
 import org.catalyst.repo.CommunicationRepository;
@@ -45,6 +46,19 @@ public class CommunicationService {
 
     public void setStrategy(CommunicationStrategy strategy) { this.strategy = strategy; }
     public CommunicationStrategy getStrategy() { return strategy; }
+
+    /** Executes with a one-operation strategy without leaking it into later sends. */
+    public synchronized DeliveryResult sendUsingStrategy(
+            Message message, int senderUserId, boolean broadcastOperation,
+            CommunicationStrategy selectedStrategy) {
+        CommunicationStrategy previous = this.strategy;
+        this.strategy = selectedStrategy;
+        try {
+            return send(message, senderUserId, broadcastOperation);
+        } finally {
+            this.strategy = previous;
+        }
+    }
     public int getLastCommunicationId() { return lastCommunicationId; }
 
     public DeliveryResult send(Message message) {
@@ -75,6 +89,10 @@ public class CommunicationService {
         if (message == null) throw new IllegalArgumentException("Message cannot be null.");
         if (retryOfCommunicationId != null && retryOfCommunicationId <= 0) {
             throw new IllegalArgumentException("Retry reference must be a valid communication ID.");
+        }
+        if (strategy != null && "DEMO".equalsIgnoreCase(strategy.getChannel()) && !broadcastOperation) {
+            return new DeliveryResult("FAILED", strategy.getChannel(), null,
+                    "The Demo channel is available only for role broadcasts.");
         }
 
         lastCommunicationId = 0;
@@ -169,6 +187,11 @@ public class CommunicationService {
 
     public List<DeliveryResult> getHistory(int userId, boolean administrator) throws SQLException {
         return repository.findHistory(userId, administrator);
+    }
+
+    /** Returns the public organization feed, visible to every signed-in user. */
+    public List<PublicPost> getPublicPosts() throws SQLException {
+        return repository.findPublicPosts();
     }
 
     /** Retries only recipients whose latest attempt in this broadcast is FAILED. */

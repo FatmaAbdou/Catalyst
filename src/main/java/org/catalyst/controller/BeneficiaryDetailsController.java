@@ -24,6 +24,11 @@ import org.catalyst.model.assistance.AssistanceRecord;
 import org.catalyst.model.assistance.AssistanceStatus;
 import org.catalyst.model.assistance.ImpactEvaluation;
 import org.catalyst.model.beneficiary.Beneficiary;
+import org.catalyst.model.communication.BeneficiaryRecipient;
+import org.catalyst.model.communication.CommunicationCommand;
+import org.catalyst.model.communication.CommunicationCommandInvoker;
+import org.catalyst.model.communication.DeliveryResult;
+import org.catalyst.model.communication.NotifyBeneficiaryCommand;
 import org.catalyst.model.assistance.MonetaryAssistance;
 import org.catalyst.repo.AssistanceRepository.EventAssistanceRow;
 import org.catalyst.service.BeneficiaryService;
@@ -505,6 +510,29 @@ public final class BeneficiaryDetailsController {
             LOGGER.log(Level.SEVERE, "Could not confirm assistance delivery.", exception);
             showMessage("We couldn't confirm delivery. Please refresh and try again.", true);
             return;
+        }
+
+        // The controller is the Command-pattern Client: notify only after the
+        // assistance distribution has been successfully committed.
+        try {
+            String contact = beneficiary.getContactInfo();
+            if (contact != null && contact.trim().matches("^[^\\s@]+@[^\\s@]+\\.[^\\s@]+$")) {
+                BeneficiaryRecipient recipient = new BeneficiaryRecipient(
+                        beneficiary.getBeneficiaryID(), beneficiary.getName(), contact.trim());
+                CommunicationCommand command = new NotifyBeneficiaryCommand(
+                        sceneManager.getCommunicationService(), recipient, selected.getCategory(),
+                        sceneManager.getCurrentUser().getId());
+                CommunicationCommandInvoker invoker = new CommunicationCommandInvoker();
+                invoker.setCommand(command);
+                DeliveryResult notification = invoker.executeCommand();
+                if (notification == null || !notification.isSuccess()) {
+                    LOGGER.warning("Assistance was confirmed, but the beneficiary notification failed: "
+                            + (notification == null ? "No delivery result." : notification.getErrorMessage()));
+                }
+            }
+        } catch (RuntimeException exception) {
+            LOGGER.log(Level.WARNING,
+                    "Assistance was confirmed, but the beneficiary notification could not be sent.", exception);
         }
 
         refreshAfterSave(recordID, "Delivery confirmed.");

@@ -17,8 +17,12 @@ public class EventService {
     public EventService(EventRepository eventRepository) { this.eventRepository = eventRepository; }
 
     public int createEvent(EventFactory factory, EventDetails details) throws SQLException {
+        return createEvent(factory, details, null);
+    }
+
+    public int createEvent(EventFactory factory, EventDetails details, Integer campaignId) throws SQLException {
         validate(details);
-        return eventRepository.save(factory.prepareEvent(details));
+        return eventRepository.save(factory.prepareEvent(details), campaignId);
     }
 
     public int createEvent(User actor, EventFactory factory, EventDetails details, Integer campaignId)
@@ -31,6 +35,11 @@ public class EventService {
     public void editEvent(int eventId, EventDetails details) throws SQLException {
         validate(details);
         eventRepository.update(eventId, details);
+    }
+
+    public void editEvent(int eventId, EventDetails details, Integer campaignId) throws SQLException {
+        validate(details);
+        eventRepository.update(eventId, details, campaignId);
     }
 
     public void editEvent(User actor, int eventId, EventDetails details, Integer campaignId) throws SQLException {

@@ -61,6 +61,8 @@ final class AdminView {
             action.run();
         } catch (IllegalArgumentException | SecurityException exception) {
             feedback(label, exception.getMessage(), true);
+        } catch (IllegalStateException exception) {
+            feedback(label, exception.getMessage(), true);
         } catch (SQLException exception) {
             LOGGER.log(Level.WARNING, "An administrative database operation failed.", exception);
             feedback(label, "The database operation could not be completed. Refresh and try again.", true);

@@ -1,5 +1,9 @@
 package org.catalyst.service;
 
+import org.catalyst.model.Event.EventCampaign;
+import org.catalyst.model.Event.EventDetails;
+import org.catalyst.model.Event.EventStatus;
+import org.catalyst.model.Event.ManagedEvent;
 import org.catalyst.model.admin.CampaignDetails;
 import org.catalyst.model.admin.CampaignStatus;
 import org.catalyst.model.admin.CampaignSummary;
@@ -38,4 +42,14 @@ public interface AdminOperations {
             throws SQLException;
 
     void deleteDraftCampaign(int id) throws SQLException;
+
+    List<ManagedEvent> listEvents() throws SQLException;
+
+    List<EventCampaign> listEventCampaigns() throws SQLException;
+
+    int createEvent(EventDetails details, String type, Integer campaignId) throws SQLException;
+
+    void updateEvent(int id, EventDetails details, Integer campaignId) throws SQLException;
+
+    void setEventStatus(int id, EventStatus status) throws SQLException;
 }

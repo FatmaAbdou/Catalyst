@@ -1,5 +1,9 @@
 package org.catalyst.service;
 
+import org.catalyst.model.Event.EventCampaign;
+import org.catalyst.model.Event.EventDetails;
+import org.catalyst.model.Event.EventStatus;
+import org.catalyst.model.Event.ManagedEvent;
 import org.catalyst.model.admin.CampaignDetails;
 import org.catalyst.model.admin.CampaignStatus;
 import org.catalyst.model.admin.CampaignSummary;
@@ -106,6 +110,36 @@ public final class AdminProtectionProxy implements AdminOperations {
     public void deleteDraftCampaign(int id) throws SQLException {
         requireAdministrator();
         delegate.deleteDraftCampaign(id);
+    }
+
+    @Override
+    public List<ManagedEvent> listEvents() throws SQLException {
+        requireAdministrator();
+        return delegate.listEvents();
+    }
+
+    @Override
+    public List<EventCampaign> listEventCampaigns() throws SQLException {
+        requireAdministrator();
+        return delegate.listEventCampaigns();
+    }
+
+    @Override
+    public int createEvent(EventDetails details, String type, Integer campaignId) throws SQLException {
+        requireAdministrator();
+        return delegate.createEvent(details, type, campaignId);
+    }
+
+    @Override
+    public void updateEvent(int id, EventDetails details, Integer campaignId) throws SQLException {
+        requireAdministrator();
+        delegate.updateEvent(id, details, campaignId);
+    }
+
+    @Override
+    public void setEventStatus(int id, EventStatus status) throws SQLException {
+        requireAdministrator();
+        delegate.setEventStatus(id, status);
     }
 
     private void requireAdministrator() throws SQLException {

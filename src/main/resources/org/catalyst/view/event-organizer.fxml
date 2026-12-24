@@ -75,7 +75,7 @@
                                         <Label fx:id="formTitleLabel" text="Create an event" styleClass="section-title"/>
                                         <Label text="Set the details your community needs to take part." styleClass="small-copy"/>
                                         <Label text="Event type *" styleClass="field-label"/>
-                                        <ComboBox fx:id="eventTypeBox" promptText="Choose workshop or fundraiser" maxWidth="Infinity" styleClass="input-field"/>
+                                        <ComboBox fx:id="eventTypeBox" promptText="Choose an event type" maxWidth="Infinity" styleClass="input-field"/>
                                         <Label text="Event name *" styleClass="field-label"/>
                                         <TextField fx:id="eventNameField" promptText="e.g. Community skills workshop" styleClass="input-field"/>
                                         <Label text="Description" styleClass="field-label"/>

@@ -105,7 +105,7 @@ public final class EventOrganizerController {
     @FXML
     private void initialize() {
         requireSession();
-        eventTypeBox.getItems().setAll("General", "Workshop", "Fundraiser");
+        eventTypeBox.getItems().setAll("Workshop", "Fundraiser");
         eventTypeBox.valueProperty().addListener((observable, before, value) -> {
             showSection(workshopFieldsBox, "Workshop".equals(value));
             showSection(fundraiserFieldsBox, "Fundraiser".equals(value));
@@ -198,6 +198,7 @@ public final class EventOrganizerController {
         if (event == null || event.status() != EventStatus.UPCOMING) return;
         clearForm(); editing = event;
         EventDetails details = event.details();
+        if (event.type().equals("GENERAL")) eventTypeBox.getItems().add("General");
         eventTypeBox.setValue(typeLabel(event.type())); eventTypeBox.setDisable(true);
         eventNameField.setText(details.name()); descriptionField.setText(text(details.description()));
         locationField.setText(details.location()); eventDatePicker.setValue(new Date(details.date().getTime()).toLocalDate());
@@ -218,7 +219,6 @@ public final class EventOrganizerController {
         Integer campaign = campaignBox.getValue() == null ? null : campaignBox.getValue().id();
         ManagedEvent current = editing;
         EventFactory factory = current == null ? switch (eventTypeBox.getValue()) {
-            case "General" -> new GeneralCreator();
             case "Workshop" -> new WorkshopCreator();
             case "Fundraiser" -> new FundraiserCreator();
             default -> throw new IllegalArgumentException("Choose an event type.");
@@ -343,7 +343,7 @@ public final class EventOrganizerController {
 
     private void clearForm() {
         editing = null;
-        eventTypeBox.setDisable(false); eventTypeBox.getItems().setAll("General", "Workshop", "Fundraiser"); eventTypeBox.setValue(null);
+        eventTypeBox.setDisable(false); eventTypeBox.getItems().setAll("Workshop", "Fundraiser"); eventTypeBox.setValue(null);
         eventNameField.clear(); descriptionField.clear(); locationField.clear(); eventDatePicker.setValue(null);
         startTimeField.clear(); endTimeField.clear(); capacityField.clear(); ticketPriceField.setText("0.00");
         instructorField.clear(); topicField.clear(); prerequisiteSkillsField.clear(); fundraisingGoalField.setText("0.00");

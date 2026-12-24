@@ -5,7 +5,6 @@ import org.catalyst.model.Event.EventDetails;
 import org.catalyst.model.Event.EventFactory;
 import org.catalyst.model.Event.EventStatus;
 import org.catalyst.model.Event.FundraiserCreator;
-import org.catalyst.model.Event.GeneralCreator;
 import org.catalyst.model.Event.ManagedEvent;
 import org.catalyst.model.Event.WorkshopCreator;
 import org.catalyst.model.admin.CampaignDetails;
@@ -121,7 +120,6 @@ final class AdminService implements AdminOperations {
     @Override
     public int createEvent(EventDetails details, String type, Integer campaignId) throws SQLException {
         EventFactory factory = switch (type == null ? "" : type) {
-            case "General" -> new GeneralCreator();
             case "Workshop" -> new WorkshopCreator();
             case "Fundraiser" -> new FundraiserCreator();
             default -> throw new IllegalArgumentException("Choose Workshop or Fundraiser.");

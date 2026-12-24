@@ -98,7 +98,7 @@ public final class AdminEventsController {
         statusFilter.getSelectionModel().selectFirst();
         statusFilter.valueProperty().addListener((observable, previous, value) -> applyFilter());
         searchField.textProperty().addListener((observable, previous, value) -> applyFilter());
-        typeField.getItems().setAll("General", "Workshop", "Fundraiser");
+        typeField.getItems().setAll("Workshop", "Fundraiser");
         typeField.valueProperty().addListener((observable, previous, value) -> {
             showSection(workshopFields, "Workshop".equals(value));
             showSection(fundraiserFields, "Fundraiser".equals(value));
@@ -182,7 +182,10 @@ public final class AdminEventsController {
     private void showEditor(ManagedEvent selected) {
         boolean creating = selected == null;
         editorTitle.setText(creating ? "Create event" : "Edit event");
-        typeField.getItems().setAll("General", "Workshop", "Fundraiser");
+        typeField.getItems().setAll("Workshop", "Fundraiser");
+        if (!creating && "GENERAL".equals(selected.type())) {
+            typeField.getItems().add("General");
+        }
         typeField.setValue(creating ? null : typeLabel(selected.type()));
         typeField.setDisable(!creating);
 

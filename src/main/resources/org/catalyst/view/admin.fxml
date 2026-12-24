@@ -38,6 +38,9 @@
                     <Tab fx:id="campaignsTab" text="Campaigns">
                         <fx:include fx:id="campaigns" source="admin-campaigns.fxml"/>
                     </Tab>
+                    <Tab fx:id="eventsTab" text="Events">
+                        <fx:include fx:id="events" source="admin-events.fxml"/>
+                    </Tab>
                     <Tab text="Donation History">
                         <ScrollPane fitToWidth="true" hbarPolicy="NEVER" styleClass="form-scroll">
                             <fx:include source="donation-history.fxml"/>

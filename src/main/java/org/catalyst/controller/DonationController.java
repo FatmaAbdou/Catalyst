@@ -113,34 +113,45 @@ public final class DonationController {
         updateSections();
     }
 
-    @FXML
-    private void submitDonation() {
-        setMessage("", false);
-        receiptArea.clear();
-        lastReceiptText = null;
-        lastReceiptDonorEmail = null;
-        sendReceiptButton.setVisible(false);
-        sendReceiptButton.setManaged(false);
-        try {
-            Receipt receipt = donationFacade.donate(buildRequest());
-            lastReceiptText = receipt.PrintReceipt();
-            lastReceiptDonorEmail = user instanceof Donor ? user.getEmail() : donorEmailField.getText().trim();
-            receiptArea.setText(lastReceiptText);
-            boolean officer = user instanceof DonationOfficer;
-            sendReceiptButton.setVisible(officer);
-            sendReceiptButton.setManaged(officer);
-            setMessage(officer
-                    ? "Donation recorded. You can now email the receipt to the donor."
-                    : "Donation recorded. Your receipt is shown below.", false);
-            clearForm();
-            historyController.load();
-        } catch (IllegalArgumentException exception) {
-            setMessage(exception.getMessage(), true);
-        } catch (SQLException exception) {
-            LOGGER.log(Level.SEVERE, "Could not save the donation.", exception);
-            setMessage("We could not save this donation right now. Please try again.", true);
-        }
+    
+@FXML
+private void submitDonation() {
+    setMessage("", false);
+    receiptArea.clear();
+    lastReceiptText = null;
+    lastReceiptDonorEmail = null;
+    sendReceiptButton.setVisible(false);
+    sendReceiptButton.setManaged(false);
+
+    try {
+        Receipt receipt = donationFacade.donate(buildRequest());
+
+        lastReceiptText = receipt.PrintReceipt();
+        lastReceiptDonorEmail = user instanceof Donor
+                ? user.getEmail()
+                : donorEmailField.getText().trim();
+
+        receiptArea.setText(lastReceiptText);
+
+        boolean officer = user instanceof DonationOfficer;
+        sendReceiptButton.setVisible(officer);
+        sendReceiptButton.setManaged(officer);
+
+        setMessage(officer
+                ? "Donation recorded. You can now email the receipt to the donor."
+                : "Donation recorded. Your receipt is shown below.", false);
+
+        clearForm();
+        historyController.load();
+
+    } catch (IllegalArgumentException exception) {
+        setMessage(exception.getMessage(), true);
+    } catch (SQLException exception) {
+        LOGGER.log(Level.SEVERE, "Could not save the donation.", exception);
+        setMessage("We could not save this donation right now. Please try again.", true);
     }
+}
+
 
     @FXML
     private void sendReceiptByEmail() {

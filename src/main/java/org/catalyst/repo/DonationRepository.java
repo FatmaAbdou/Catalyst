@@ -7,6 +7,7 @@ import org.catalyst.model.user.Donor;
 import org.catalyst.service.DonorLookup;
 import org.catalyst.model.donation.DonationRecord;
 import org.catalyst.model.donation.DonationType;
+import org.catalyst.model.communication.DeliveryResult;
 import java.time.LocalDate;
 import java.util.ArrayList;
 import java.util.List;
@@ -203,6 +204,23 @@ public final class DonationRepository implements DonorLookup {
                 }
                 return records;
             }
+        }
+    }
+
+    public void saveNotification(int userId, String subject, String body, DeliveryResult result) throws SQLException {
+        String sql = """
+                INSERT INTO communications
+                    (recipient_user_id, channel, subject, message_content, sending_status, error_message)
+                VALUES (?, 'EMAIL', ?, ?, ?, ?)
+                """;
+        Connection connection = DatabaseConnection.getInstance().getConnection();
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setInt(1, userId);
+            statement.setString(2, subject);
+            statement.setString(3, body);
+            statement.setString(4, result.getStatus());
+            statement.setString(5, result.getErrorMessage());
+            statement.executeUpdate();
         }
     }
 }

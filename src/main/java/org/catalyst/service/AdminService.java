@@ -1,5 +1,12 @@
 package org.catalyst.service;
 
+import org.catalyst.model.Event.EventCampaign;
+import org.catalyst.model.Event.EventDetails;
+import org.catalyst.model.Event.EventFactory;
+import org.catalyst.model.Event.EventStatus;
+import org.catalyst.model.Event.FundraiserCreator;
+import org.catalyst.model.Event.ManagedEvent;
+import org.catalyst.model.Event.WorkshopCreator;
 import org.catalyst.model.admin.CampaignDetails;
 import org.catalyst.model.admin.CampaignStatus;
 import org.catalyst.model.admin.CampaignSummary;
@@ -12,6 +19,7 @@ import org.catalyst.model.user.UserFactory;
 import org.catalyst.model.user.UserType;
 import org.catalyst.repo.AdminAccountRepository;
 import org.catalyst.repo.CampaignRepository;
+import org.catalyst.repo.EventRepository;
 import org.catalyst.repo.LookupRepository;
 
 import java.sql.SQLException;
@@ -22,6 +30,8 @@ final class AdminService implements AdminOperations {
     private final PasswordHasher hasher;
     private final LookupRepository lookups = new LookupRepository();
     private final CampaignRepository campaigns = new CampaignRepository();
+    private final EventRepository events = new EventRepository();
+    private final EventService eventService = new EventService(events);
 
     AdminService(AdminAccountRepository accounts, PasswordHasher hasher) {
         this.accounts = accounts;
@@ -95,6 +105,39 @@ final class AdminService implements AdminOperations {
     @Override
     public void deleteDraftCampaign(int id) throws SQLException {
         campaigns.deleteDraft(id);
+    }
+
+    @Override
+    public List<ManagedEvent> listEvents() throws SQLException {
+        return events.findAll();
+    }
+
+    @Override
+    public List<EventCampaign> listEventCampaigns() throws SQLException {
+        return events.campaigns();
+    }
+
+    @Override
+    public int createEvent(EventDetails details, String type, Integer campaignId) throws SQLException {
+        EventFactory factory = switch (type == null ? "" : type) {
+            case "Workshop" -> new WorkshopCreator();
+            case "Fundraiser" -> new FundraiserCreator();
+            default -> throw new IllegalArgumentException("Choose Workshop or Fundraiser.");
+        };
+        return eventService.createEvent(factory, details, campaignId);
+    }
+
+    @Override
+    public void updateEvent(int id, EventDetails details, Integer campaignId) throws SQLException {
+        eventService.editEvent(id, details, campaignId);
+    }
+
+    @Override
+    public void setEventStatus(int id, EventStatus status) throws SQLException {
+        if (status == null) {
+            throw new IllegalArgumentException("Choose Completed or Cancelled.");
+        }
+        events.setStatus(id, status);
     }
 
     private String lookupName(String name) {

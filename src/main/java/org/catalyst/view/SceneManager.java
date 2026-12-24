@@ -38,11 +38,13 @@ public final class SceneManager {
     private final VolunteerService volunteerService = new VolunteerService(volunteerRepository);
     private final AssignmentService assignmentService = new AssignmentService(volunteerRepository);
     private final DonationRepository donationRepository = new DonationRepository();
+
     private final Map<PaymentMethod, PaymentStrategy> paymentStrategies = Map.of(
             PaymentMethod.CASH, new CashPayment(),
             PaymentMethod.CHECK, new CheckPayment(),
             PaymentMethod.CARD, new CardAdapter(new CardPayment()),
-            PaymentMethod.INSTAPAY, new InstaPayAdapter(new InstaPayPayment("catalyst@instapay")));
+            PaymentMethod.INSTAPAY, new InstaPayAdapter(new InstaPayPayment("catalyst@instapay"))
+    );
 
     private final RecipientDirectory communicationRecipientDirectory =
             new RecipientDirectory();
@@ -58,9 +60,10 @@ public final class SceneManager {
     private final DonationFacade donationFacade = new DonationFacade(
             donationRepository,
             paymentStrategies,
-            new CommunicationNotifierAdapter(communicationService),
+            new CommunicationNotifierAdapter(communicationService, donationRepository),
             "Catalyst",
-            donationRepository);
+            donationRepository
+    );
 
     private User currentUser;
     private Beneficiary selectedBeneficiary;
@@ -118,7 +121,7 @@ public final class SceneManager {
     }
 
     public boolean canManageCommunications() {
-    return currentUser != null && currentUser.getId() > 0;
+        return currentUser != null && currentUser.getId() > 0;
     }
 
     public void setCurrentUser(User currentUser) {
@@ -165,7 +168,8 @@ public final class SceneManager {
         showEditBeneficiary(beneficiary, true);
     }
 
-    private void showEditBeneficiary(Beneficiary beneficiary, boolean returnToDetails) throws IOException {
+    private void showEditBeneficiary(Beneficiary beneficiary, boolean returnToDetails)
+            throws IOException {
         requireBeneficiaryOfficer();
         requireSavedBeneficiary(beneficiary);
         selectedBeneficiary = beneficiary;
@@ -258,7 +262,9 @@ public final class SceneManager {
     }
 
     public void showEventRegistration() throws IOException {
-        if (!canBrowseEvents()) throw new SecurityException("Sign in as a donor or volunteer.");
+        if (!canBrowseEvents()) {
+            throw new SecurityException("Sign in as a donor or volunteer.");
+        }
         show("event-registration.fxml");
     }
 

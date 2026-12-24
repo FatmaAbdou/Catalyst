@@ -19,7 +19,9 @@ public final class AdminController {
     @FXML private Tab categoriesTab;
     @FXML private Tab skillsTab;
     @FXML private Tab campaignsTab;
+    @FXML private Tab eventsTab;
     @FXML private AdminCampaignsController campaignsController;
+    @FXML private AdminEventsController eventsController;
     @FXML private AdminLookupController categoriesController;
     @FXML private AdminLookupController skillsController;
 
@@ -34,6 +36,11 @@ public final class AdminController {
         campaignsTab.selectedProperty().addListener((observable, previous, selected) -> {
             if (selected) {
                 campaignsController.refresh();
+            }
+        });
+        eventsTab.selectedProperty().addListener((observable, previous, selected) -> {
+            if (selected) {
+                eventsController.refresh();
             }
         });
     }

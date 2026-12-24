@@ -218,8 +218,11 @@ public final class EventOrganizerController {
         catch (IllegalArgumentException exception) { showMessage(exception.getMessage(), true); return; }
         Integer campaign = campaignBox.getValue() == null ? null : campaignBox.getValue().id();
         ManagedEvent current = editing;
-        EventFactory factory = current == null ? ("Workshop".equals(eventTypeBox.getValue())
-                ? new WorkshopCreator() : new FundraiserCreator()) : null;
+        EventFactory factory = current == null ? switch (eventTypeBox.getValue()) {
+            case "Workshop" -> new WorkshopCreator();
+            case "Fundraiser" -> new FundraiserCreator();
+            default -> throw new IllegalArgumentException("Choose an event type.");
+        } : null;
         runAsync(() -> {
             if (current == null) {
                 int createdId = service.createEvent(actor, factory, details, campaign);

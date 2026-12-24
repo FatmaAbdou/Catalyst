@@ -22,6 +22,7 @@ import java.util.logging.Logger;
 
 /** One entry point for donating: look up donor, process, save, decorate, notify. */
 public final class DonationFacade {
+    private boolean receiptSent;
     private static final Logger LOGGER = Logger.getLogger(DonationFacade.class.getName());
 
     private final DonorLookup donors;
@@ -29,6 +30,7 @@ public final class DonationFacade {
     private final DonationNotifier notifier;
     private final String organizationName;
     private final DonationRepository repository;
+    
 
     public DonationFacade(DonorLookup donors, Map<PaymentMethod, PaymentStrategy> payments,
             DonationNotifier notifier, String organizationName, DonationRepository repository) {
@@ -72,11 +74,16 @@ public final class DonationFacade {
         receipt = new ThankYouMessage(receipt, "Thank you for your generosity.");
         return new Branding(receipt, "✿", organizationName);
     }
+    public boolean isReceiptSent() {
+        return receiptSent;
+    }
 
     /** A failed notification must not undo a donation that is already saved. */
     private void notifyDonor(Donor donor, Receipt receipt) {
+        receiptSent = false;
         try {
             notifier.send(donor, "Your donation receipt", receipt.PrintReceipt());
+            receiptSent = true;
         } catch (RuntimeException exception) {
             LOGGER.log(Level.WARNING, "Could not send the receipt to the donor.", exception);
         }

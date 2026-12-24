@@ -101,9 +101,12 @@ public final class DonationController {
         setMessage("", false);
         receiptArea.clear();
         try {
-            Receipt receipt = donationFacade.donate(buildRequest());
+            DonationRequest request = buildRequest();
+            Receipt receipt = donationFacade.donate(request);
             receiptArea.setText(receipt.PrintReceipt());
-            setMessage("Donation recorded.", false);
+            setMessage(donationFacade.isReceiptSent()
+                    ? "Donation recorded. Receipt emailed to " + request.donorId() + " (simulated)."
+                    : "Donation recorded, but the receipt email could not be sent.", false);
             clearForm();
             historyController.load();
         } catch (IllegalArgumentException exception) {

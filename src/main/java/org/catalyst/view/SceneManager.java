@@ -44,12 +44,13 @@ public final class SceneManager {
             PaymentMethod.CARD, new CardAdapter(new CardPayment()),
             PaymentMethod.INSTAPAY, new InstaPayAdapter(new InstaPayPayment("catalyst@instapay")));
     private final DonationFacade donationFacade = new DonationFacade(
-            donationRepository,
-            paymentStrategies,
-            new CommunicationNotifierAdapter(
-                    new CommunicationService(new RecipientDirectory(), new MessageLog())),
-            "Catalyst",
-            donationRepository);
+        donationRepository,
+        paymentStrategies,
+        new CommunicationNotifierAdapter(
+                new CommunicationService(new RecipientDirectory(), new MessageLog()),
+                donationRepository),
+        "Catalyst",
+        donationRepository);
     private User currentUser;
     private Beneficiary selectedBeneficiary;
     private boolean beneficiaryFormReturnsToDetails;
@@ -277,4 +278,5 @@ public final class SceneManager {
     public void previewEventOrganizer() throws IOException {
         show("event-organizer.fxml");
     }
+    
 }

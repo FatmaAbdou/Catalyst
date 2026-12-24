@@ -92,6 +92,23 @@ public final class VolunteerAssignment {
         return state.canDelete(this);
     }
 
+    public boolean isCompleted() {
+        return state.isCompleted();
+    }
+
+    public boolean hasLoggedScheduledHours() {
+        if (startsAt == null || endsAt == null || !endsAt.isAfter(startsAt)) {
+            return false;
+        }
+        BigDecimal scheduledHours = BigDecimal.valueOf(
+                        java.time.Duration.between(startsAt, endsAt).toSeconds())
+                .divide(BigDecimal.valueOf(3600), 2, java.math.RoundingMode.DOWN);
+        BigDecimal loggedHours = serviceHours.stream()
+                .map(ServiceHour::hours)
+                .reduce(BigDecimal.ZERO, BigDecimal::add);
+        return loggedHours.compareTo(scheduledHours) >= 0;
+    }
+
     void setState(AssignmentState state) {
         if (state == null) {
             throw new IllegalArgumentException("An assignment state is required.");

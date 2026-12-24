@@ -117,6 +117,9 @@ public final class VolunteerService {
         ServiceHour serviceHour = assignment.logHours(date, hours);
         try {
             repository.recordHours(volunteer.getId(), serviceHour);
+            if (assignment.hasLoggedScheduledHours()) {
+                assignment.complete();
+            }
         } catch (SQLException | RuntimeException exception) {
             assignment.removeUnpersistedServiceHour(serviceHour);
             throw exception;
@@ -197,11 +200,15 @@ public final class VolunteerService {
         }
         CertificateFactory factory = switch (type) {
             case "Participation" -> {
-                boolean participated = task != null && getCertificateTasks(volunteer).stream()
-                        .anyMatch(approvedTask -> approvedTask.id() == task.id());
-                if (!participated) {
+                if (task == null) {
                     throw new IllegalArgumentException(
                             "Participation certificates require approved service hours for that task.");
+                }
+                VolunteerAssignment completedAssignment =
+                        repository.getCompletedAssignmentForCertificate(volunteer.getId(), task.id());
+                if (completedAssignment == null || !completedAssignment.isCompleted()) {
+                    throw new IllegalArgumentException(
+                            "A participation certificate can only be generated after the assignment is completed.");
                 }
                 yield new ParticipationCertificateFactory();
             }

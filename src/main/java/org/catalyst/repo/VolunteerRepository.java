@@ -444,6 +444,32 @@ public final class VolunteerRepository {
         }
     }
 
+    public VolunteerAssignment getCompletedAssignmentForCertificate(int userId, int taskId)
+            throws SQLException {
+        String sql = """
+                SELECT a.assignment_id, a.task_id, vp.user_id, u.name,
+                       a.assigned_at, t.description, t.starts_at, t.ends_at, a.status
+                FROM volunteer_assignments a
+                JOIN volunteer_profiles vp ON vp.volunteer_id = a.volunteer_id
+                JOIN users u ON u.user_id = vp.user_id
+                JOIN volunteer_tasks t ON t.task_id = a.task_id
+                WHERE vp.user_id = ? AND a.task_id = ? AND a.status = 'COMPLETED'
+                """;
+        Connection connection = DatabaseConnection.getInstance().getConnection();
+        try (PreparedStatement statement = connection.prepareStatement(sql)) {
+            statement.setInt(1, userId);
+            statement.setInt(2, taskId);
+            try (ResultSet result = statement.executeQuery()) {
+                if (!result.next()) {
+                    return null;
+                }
+                VolunteerAssignment assignment = readAssignment(result);
+                loadServiceHours(connection, List.of(assignment));
+                return assignment;
+            }
+        }
+    }
+
     public void updateAssignmentStatus(VolunteerAssignment assignment) throws SQLException {
         if (assignment == null) {
             throw new IllegalArgumentException("Select an assignment.");
@@ -549,6 +575,23 @@ public final class VolunteerRepository {
                 statement.setBigDecimal(3, hours);
                 statement.executeUpdate();
             }
+            BigDecimal loggedAfterInsert;
+            try (PreparedStatement statement = connection.prepareStatement(
+                    "SELECT COALESCE(SUM(hours), 0) FROM service_records WHERE assignment_id = ?")) {
+                statement.setInt(1, assignmentId);
+                try (ResultSet result = statement.executeQuery()) {
+                    result.next();
+                    loggedAfterInsert = result.getBigDecimal(1);
+                }
+            }
+            if (loggedAfterInsert.compareTo(scheduledHours) >= 0) {
+                try (PreparedStatement statement = connection.prepareStatement(
+                        "UPDATE volunteer_assignments SET status = 'COMPLETED' "
+                                + "WHERE assignment_id = ? AND status = 'ASSIGNED'")) {
+                    statement.setInt(1, assignmentId);
+                    statement.executeUpdate();
+                }
+            }
             connection.commit();
         } catch (SQLException | RuntimeException exception) {
             rollback(connection, exception);
@@ -641,7 +684,7 @@ public final class VolunteerRepository {
                 JOIN volunteer_assignments a ON a.task_id = t.task_id
                 JOIN volunteer_profiles vp ON vp.volunteer_id = a.volunteer_id
                 JOIN service_records sr ON sr.assignment_id = a.assignment_id
-                WHERE vp.user_id = ? AND sr.status = 'APPROVED'
+                WHERE vp.user_id = ? AND sr.status = 'APPROVED' AND a.status = 'COMPLETED'
                 ORDER BY t.starts_at
                 """;
         List<VolunteerTask> tasks = new ArrayList<>();

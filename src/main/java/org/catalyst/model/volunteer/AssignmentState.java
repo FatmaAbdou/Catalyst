@@ -11,6 +11,10 @@ public interface AssignmentState {
 
     boolean canDelete(VolunteerAssignment assignment);
 
+    default boolean isCompleted() {
+        return false;
+    }
+
     String name();
 
     static AssignmentState fromName(String name) {

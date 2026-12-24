@@ -24,6 +24,11 @@ public final class CompletedState implements AssignmentState {
     }
 
     @Override
+    public boolean isCompleted() {
+        return true;
+    }
+
+    @Override
     public String name() {
         return "COMPLETED";
     }
